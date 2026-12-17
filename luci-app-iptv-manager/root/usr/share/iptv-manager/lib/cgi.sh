@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.27 (API only)
+# IPTV Manager Admin CGI — v3.28 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.27"
+CUR_VER="3.28"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -171,12 +171,23 @@ CL="${CONTENT_LENGTH:-0}"
 case "$CL" in ''|*[!0-9]*) CL=0 ;; esac
 [ "$CL" -gt "$MAX_BODY" ] 2>/dev/null && CL="$MAX_BODY"
 POST_DATA=""
-[ "$METHOD" = "POST" ] && [ "$CL" -gt 0 ] 2>/dev/null && POST_DATA=$(dd bs=1 count="$CL" 2>/dev/null)
+# Binary restore: write body straight to file (shell vars corrupt gzip)
+_QS_ACTION=$(echo "$QUERY" | sed -n 's/.*action=\([^&]*\).*/\1/p')
+if [ "$METHOD" = "POST" ] && [ "$CL" -gt 0 ] 2>/dev/null; then
+    if [ "$_QS_ACTION" = "import" ]; then
+        dd bs=1 count="$CL" of=/tmp/iptv-restore.tar.gz 2>/dev/null
+    else
+        POST_DATA=$(dd bs=1 count="$CL" 2>/dev/null)
+    fi
+fi
 
 ACTION=""
 case "$METHOD" in
     GET) ACTION=$(echo "$QUERY" | sed -n 's/.*action=\([^&]*\).*/\1/p') ;;
-    POST) ACTION=$(echo "$POST_DATA" | sed -n 's/.*action=\([^&]*\).*/\1/p') ;;
+    POST)
+        ACTION=$(echo "$POST_DATA" | sed -n 's/.*action=\([^&]*\).*/\1/p')
+        [ -z "$ACTION" ] && ACTION="$_QS_ACTION"
+        ;;
 esac
 
 # Health — no auth, before other gates
@@ -223,8 +234,39 @@ if [ "$ACTION" = "playlist_meta" ]; then
     _eurl=$(printf '%s' "${EPG_URL:-}" | sed 's/\\/\\\\/g;s/"/\\"/g')
     _pc="${PLAYLIST_CACHE:-1}"; case "$_pc" in 0|1) ;; *) _pc=1 ;; esac
     _ec="${EPG_CACHE:-1}"; case "$_ec" in 0|1) ;; *) _ec=1 ;; esac
-    printf '{"status":"ok","playlist_url":"%s","playlist_cache":"%s","epg_url":"%s","epg_cache":"%s"}' \
+    printf '{"status":"ok","playlist_url":"%s","playlist_cache":"%s","epg_url":"%s","epg_cache":"%s","proxy":"/cgi-bin/playlist_proxy.cgi","epg_proxy":"/cgi-bin/epg_proxy.cgi"}' \
         "$_purl" "$_pc" "$_eurl" "$_ec"
+    exit 0
+fi
+
+# Stream remote playlist through router (no flash write) — avoids browser CORS
+if [ "$ACTION" = "playlist_proxy" ]; then
+    . "$EC" 2>/dev/null || true
+    case "${PLAYLIST_URL:-}" in
+        http://*|https://*)
+            printf 'Content-Type: audio/x-mpegurl\r\nCache-Control: no-store\r\n\r\n'
+            wget -q --timeout=30 --no-check-certificate -O - "$PLAYLIST_URL" 2>/dev/null || printf '#EXTM3U\n'
+            ;;
+        *)
+            json_hdr
+            printf '{"status":"error","message":"No PLAYLIST_URL"}'
+            ;;
+    esac
+    exit 0
+fi
+
+if [ "$ACTION" = "epg_proxy" ]; then
+    . "$EXC" 2>/dev/null || true
+    case "${EPG_URL:-}" in
+        http://*|https://*)
+            printf 'Content-Type: application/octet-stream\r\nCache-Control: no-store\r\n\r\n'
+            wget -q --timeout=45 --header="User-Agent: VLC/3.0" --no-check-certificate -O - "$EPG_URL" 2>/dev/null
+            ;;
+        *)
+            json_hdr
+            printf '{"status":"error","message":"No EPG_URL"}'
+            ;;
+    esac
     exit 0
 fi
 
@@ -493,8 +535,8 @@ if [ -n "$ACTION" ]; then
 
         import)
             TF="/tmp/iptv-restore.tar.gz"
-            if [ "$CL" -gt 0 ] 2>/dev/null && [ -n "$POST_DATA" ]; then
-                # Body was already consumed; write POST_DATA (may be incomplete for binary — use raw file if provided)
+            # Prefer raw upload (?action=import); fallback form body
+            if [ ! -s "$TF" ] && [ "$CL" -gt 0 ] 2>/dev/null && [ -n "$POST_DATA" ]; then
                 printf '%s' "$POST_DATA" > "$TF"
             fi
             if [ -s "$TF" ]; then
@@ -588,12 +630,20 @@ if [ -n "$ACTION" ]; then
               LOG=/tmp/iptv-update.log
               ST=/tmp/iptv-update.status
               echo "running" > "$ST"
+              _tg_fail() {
+                if [ -f "$HOME/lib/core.sh" ] && [ -f "$HOME/lib/telegram.sh" ]; then
+                  . "$HOME/lib/core.sh" 2>/dev/null
+                  . "$HOME/lib/telegram.sh" 2>/dev/null
+                  telegram_update_failed "$1" 2>/dev/null || true
+                fi
+              }
               {
                 echo "=== IPTV update $(date) ==="
                 if ! wget -q --timeout=30 --no-check-certificate -O /tmp/iptv-install.sh \
                     "https://raw.githubusercontent.com/$GITHUB_REPO/$GITHUB_BRANCH/install.sh"; then
                   echo "ERROR: download install.sh failed"
                   echo "error" > "$ST"
+                  _tg_fail "download install.sh failed"
                   exit 1
                 fi
                 if sh /tmp/iptv-install.sh --non-interactive --update; then
@@ -605,6 +655,7 @@ if [ -n "$ACTION" ]; then
                 else
                   echo "ERROR: install.sh failed"
                   echo "error" > "$ST"
+                  _tg_fail "install.sh failed"
                 fi
               } >"$LOG" 2>&1
             ) </dev/null >/dev/null 2>&1 &
@@ -718,6 +769,41 @@ else
 fi
 PLCGI
     chmod +x "$output"
+
+    # Same-origin proxy for browser player (link mode, no flash write)
+    cat > "$(dirname "$output")/playlist_proxy.cgi" << 'PXY'
+#!/bin/sh
+EC="/etc/iptv/iptv.conf"
+PLAYLIST_URL=""
+[ -f "$EC" ] && . "$EC" 2>/dev/null
+case "${PLAYLIST_URL:-}" in
+    http://*|https://*)
+        printf 'Content-Type: audio/x-mpegurl\r\nCache-Control: no-store\r\n\r\n'
+        wget -q --timeout=30 --no-check-certificate -O - "$PLAYLIST_URL" 2>/dev/null || printf '#EXTM3U\n'
+        ;;
+    *)
+        printf 'Content-Type: audio/x-mpegurl\r\n\r\n#EXTM3U\n'
+        ;;
+esac
+PXY
+    chmod +x "$(dirname "$output")/playlist_proxy.cgi"
+
+    cat > "$(dirname "$output")/epg_proxy.cgi" << 'EPXY'
+#!/bin/sh
+EXC="/etc/iptv/epg.conf"
+EPG_URL=""
+[ -f "$EXC" ] && . "$EXC" 2>/dev/null
+case "${EPG_URL:-}" in
+    http://*|https://*)
+        printf 'Content-Type: application/octet-stream\r\nCache-Control: no-store\r\n\r\n'
+        wget -q --timeout=45 --header="User-Agent: VLC/3.0" --no-check-certificate -O - "$EPG_URL" 2>/dev/null
+        ;;
+    *)
+        printf 'Content-Type: text/xml\r\n\r\n<?xml version="1.0"?><tv></tv>'
+        ;;
+esac
+EPXY
+    chmod +x "$(dirname "$output")/epg_proxy.cgi"
 }
 
 cgi_generate_epg() {

@@ -115,5 +115,21 @@ test_telegram_system_alert_no_crash() {
     assertEquals "0" "$?"
 }
 
+test_telegram_update_failed_no_crash() {
+    TELEGRAM_ENABLED="0"
+    telegram_update_failed "install.sh failed"
+    assertEquals "0" "$?"
+}
+
+test_telegram_link_unreachable_no_crash() {
+    TELEGRAM_ENABLED="0"
+    TELEGRAM_LINK_COOLDOWN="/tmp/test-iptv-tg-link"
+    rm -f "$TELEGRAM_LINK_COOLDOWN"
+    telegram_link_unreachable "http://example.com/pl.m3u"
+    assertEquals "0" "$?"
+    telegram_link_ok
+    assertEquals "0" "$?"
+}
+
 # Load shunit2
 . "$SCRIPT_DIR/shunit2"

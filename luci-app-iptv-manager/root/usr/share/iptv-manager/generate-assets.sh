@@ -51,6 +51,7 @@ fi
 # Verify
 [ -f /www/iptv/cgi-bin/admin.cgi ] || { echo "ERROR: admin.cgi missing" >&2; exit 1; }
 [ -f /www/iptv/cgi-bin/playlist.cgi ] || { echo "ERROR: playlist.cgi missing" >&2; exit 1; }
+[ -f /www/iptv/cgi-bin/playlist_proxy.cgi ] || { echo "ERROR: playlist_proxy.cgi missing" >&2; exit 1; }
 [ -f /www/iptv/admin.html ] || { echo "ERROR: admin.html missing" >&2; exit 1; }
 [ -f /www/iptv/player.html ] || { echo "ERROR: player.html missing" >&2; exit 1; }
 echo "OK: assets generated"

@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==========================================
-# IPTV Manager v3.27 — Installer / Updater / Uninstaller
+# IPTV Manager v3.28 — Installer / Updater / Uninstaller
 # Usage: wget -q -O - https://raw.githubusercontent.com/whatuneeed/IPTV-Manager/main/install.sh | sh
 # Non-interactive: sh install.sh --non-interactive [--update|--uninstall]
 # ==========================================
@@ -188,8 +188,12 @@ install_files() {
         echo_error "CRITICAL: /www/luci-static/resources/view/iptv-manager/app.js not installed"
         return 1
     }
+    [ -f /usr/share/luci/menu.d/luci-app-iptv-manager.json ] || {
+        echo_error "CRITICAL: LuCI menu json missing"
+        return 1
+    }
     # Drop LuCI module cache so new views are picked up
-    rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* 2>/dev/null || true
+    rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* /tmp/luci-*cache* 2>/dev/null || true
     echo_success "LuCI views (app.js OK)"
 
     [ -f "$TMP_DIR/etc/iptv/player.html" ] && cp "$TMP_DIR/etc/iptv/player.html" "$IPTV_DIR/player.html"
@@ -244,6 +248,14 @@ generate_and_start() {
         ls -la /www/iptv /www/iptv/cgi-bin 2>/dev/null || true
         return 1
     fi
+    [ -f /www/iptv/cgi-bin/playlist.cgi ] || {
+        echo_error "CRITICAL: playlist.cgi missing"
+        return 1
+    }
+    [ -f /www/iptv/cgi-bin/playlist_proxy.cgi ] || {
+        echo_error "CRITICAL: playlist_proxy.cgi missing"
+        return 1
+    }
     echo_success "CGI сгенерированы"
 
     /etc/init.d/iptv-manager enable 2>/dev/null
@@ -313,7 +325,7 @@ do_install() {
     [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
-    echo -e "  ${GREEN}IPTV Manager v3.27 установлен!${NC}"
+    echo -e "  ${GREEN}IPTV Manager v3.28 установлен!${NC}"
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
     echo -e "  Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
     echo -e "  Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
@@ -358,7 +370,7 @@ read_choice() {
 }
 
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
-echo -e "     ${GREEN}IPTV Manager v3.27${NC}"
+echo -e "     ${GREEN}IPTV Manager v3.28${NC}"
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
 
 if is_installed; then

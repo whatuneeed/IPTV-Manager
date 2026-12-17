@@ -159,6 +159,12 @@ body.embed .tb{border-radius:8px 8px 0 0}
     <button type="button" class="b bo" onclick="st('channels',document.querySelector('[data-tab=channels]'))">Открыть каналы</button>
     <button type="button" class="b bo" onclick="window.open('/player.html','_blank')">Открыть плеер</button>
   </div>
+  <div class="quick" style="margin-top:10px">
+    <button type="button" class="b bs" onclick="doBackup()">Скачать настройки</button>
+    <button type="button" class="b bo" onclick="document.getElementById('ov-restore').click()">Восстановить</button>
+    <input type="file" id="ov-restore" accept=".tar.gz,.tgz,application/gzip" style="display:none" onchange="doRestore(this)">
+  </div>
+  <div class="hint" style="margin-top:8px">Бэкап — только conf/избранное из /etc/iptv. M3U/EPG в link mode на роутере не хранятся.</div>
   <div class="stats-bar" id="ov-stats" style="margin-top:14px"></div>
 </div>
 
@@ -842,6 +848,24 @@ function doBackup(){
   };
   x.onerror=function(){toast('Ошибка бэкапа','err')};
   x.send('action=backup&');
+}
+function doRestore(inp){
+  var f=inp&&inp.files&&inp.files[0];
+  if(!f)return;
+  if(!confirm('Восстановить настройки из '+f.name+'? Текущие conf будут перезаписаны.')){inp.value='';return}
+  var x=new XMLHttpRequest();
+  x.open('POST',API+'?action=import',true);setApiHeaders(x);x.timeout=120000;
+  x.onload=function(){
+    inp.value='';
+    if(x.status===401){toast('Нужна авторизация (токен/пароль)','err');return}
+    try{
+      var r=JSON.parse(x.responseText);
+      if(r.status==='ok'){toast(r.message||'Восстановлено','ok');setTimeout(function(){location.reload()},1500)}
+      else toast(r.message||'Ошибка восстановления','err');
+    }catch(e){toast('Ошибка ответа','err')}
+  };
+  x.onerror=function(){inp.value='';toast('Ошибка загрузки бэкапа','err')};
+  x.send(f);
 }
 function pollUpdateDone(tries){
   tries=tries||0;

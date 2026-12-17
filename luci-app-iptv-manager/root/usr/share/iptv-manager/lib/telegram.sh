@@ -2,6 +2,10 @@
 # ==========================================
 # IPTV Manager — Telegram notifications
 # ==========================================
+# Only 3 events (no spam):
+#   1) server up / down
+#   2) update failed
+#   3) link playlist URL unreachable (optional, cooldown)
 
 # Config file: /etc/iptv/telegram.conf
 # Format:
@@ -10,6 +14,7 @@
 #   TELEGRAM_ENABLED="1"
 
 TELEGRAM_CONF="${IPTV_DIR:-/etc/iptv}/telegram.conf"
+TELEGRAM_LINK_COOLDOWN="${TELEGRAM_LINK_COOLDOWN:-/tmp/iptv-tg-link-down}"
 
 # Load telegram config
 _telegram_load_config() {
@@ -47,7 +52,7 @@ telegram_send() {
     return $rc
 }
 
-# Pre-built notifications
+# --- Core events (keep) ---
 
 telegram_server_down() {
     local hostname
@@ -72,48 +77,47 @@ telegram_server_up() {
 ⏰ Время: \`$(date '+%d.%m.%Y %H:%M')\`"
 }
 
-telegram_playlist_updated() {
-    local channels="$1"
-    telegram_send "📡 *Плейлист обновлён*
+telegram_update_failed() {
+    local error="${1:-unknown}"
+    telegram_send "❌ *IPTV Manager — Ошибка обновления*
 
-📺 Каналов: \`${channels}\`
-⏰ Время: \`$(date '+%d.%m.%Y %H:%M')\`"
+⚠️ \`${error}\`
+⏰ \`$(date '+%d.%m.%Y %H:%M')\`
+
+См. /tmp/iptv-update.log"
 }
 
-telegram_epg_updated() {
-    local size="$1"
-    telegram_send "📺 *EPG обновлён*
+# Link playlist URL unreachable (cooldown 6h)
+telegram_link_unreachable() {
+    local url="${1:-}"
+    local now last
+    now=$(date +%s 2>/dev/null || echo 0)
+    last=$(cat "$TELEGRAM_LINK_COOLDOWN" 2>/dev/null || echo 0)
+    case "$last" in ''|*[!0-9]*) last=0 ;; esac
+    # 6 hours
+    if [ "$((now - last))" -lt 21600 ] 2>/dev/null; then
+        return 0
+    fi
+    echo "$now" > "$TELEGRAM_LINK_COOLDOWN"
+    telegram_send "⚠️ *IPTV Manager — Link URL недоступен*
 
-💾 Размер: \`${size}\`
-⏰ Время: \`$(date '+%d.%m.%Y %H:%M')\`"
+🔗 \`${url}\`
+⏰ \`$(date '+%d.%m.%Y %H:%M')\`
+
+Проверьте источник плейлиста."
 }
 
-telegram_playlist_error() {
-    local error="${1:-Неизвестная ошибка}"
-    telegram_send "❌ *Ошибка обновления плейлиста*
-
-⚠️ Ошибка: \`${error}\`
-⏰ Время: \`$(date '+%d.%m.%Y %H:%M')\`"
+telegram_link_ok() {
+    rm -f "$TELEGRAM_LINK_COOLDOWN" 2>/dev/null || true
 }
 
-telegram_epg_error() {
-    local error="${1:-Неизвестная ошибка}"
-    telegram_send "❌ *Ошибка обновления EPG*
+# --- Legacy stubs (no spam; keep API for callers/tests) ---
 
-⚠️ Ошибка: \`${error}\`
-⏰ Время: \`$(date '+%d.%m.%Y %H:%M')\`"
-}
-
-telegram_update_available() {
-    local current="$1"
-    local latest="$2"
-    telegram_send "🔄 *Доступно обновление*
-
-📦 Текущая версия: \`${current}\`
-✨ Новая версия: \`${latest}\`
-
-Запустите обновление через меню или админку."
-}
+telegram_playlist_updated() { return 0; }
+telegram_epg_updated() { return 0; }
+telegram_playlist_error() { return 0; }
+telegram_epg_error() { return 0; }
+telegram_update_available() { return 0; }
 
 telegram_system_alert() {
     local title="$1"
@@ -145,13 +149,12 @@ telegram_setup() {
                     printf 'TELEGRAM_BOT_TOKEN="%s"\nTELEGRAM_CHAT_ID="%s"\nTELEGRAM_ENABLED="1"\n' "$token" "$chat_id" > "$TELEGRAM_CONF"
                     chmod 600 "$TELEGRAM_CONF" 2>/dev/null || true
                     echo_success "Telegram настроен"
-                    # Send test
                     telegram_send "✅ *IPTV Manager подключён*
 
-Бот успешно настроен. Вы будете получать уведомления о:
-• Падении/запуске сервера
-• Обновлении плейлиста/EPG
-• Доступных обновлениях"
+События:
+• сервер up/down
+• ошибка обновления
+• link URL недоступен (редко)"
                     echo_success "Тестовое сообщение отправлено"
                 else
                     echo_error "Chat ID пуст"

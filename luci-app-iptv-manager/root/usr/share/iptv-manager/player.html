@@ -495,20 +495,30 @@ function loadChannelsFromJson(){
     x.send();
 }
 
-function loadChannelsFromRemote(url){
-    chList.innerHTML='<div id="loading">Загрузка плейлиста с источника…</div>';
+function loadChannelsFromRemote(url, viaProxy){
+    chList.innerHTML='<div id="loading">Загрузка плейлиста…</div>';
     var x=new XMLHttpRequest();
     x.open('GET',url,true);
     x.timeout=45000;
     x.onload=function(){
         try{
             applyChannels(parseM3U(x.responseText));
-            var pl=document.getElementById('pl-url');if(pl)pl.value=url;
+            var pl=document.getElementById('pl-url');if(pl&&meta.playlist_url)pl.value=meta.playlist_url;
             if(!channels.length)chList.innerHTML='<div id="empty">Плейлист пуст</div>';
-        }catch(e){chList.innerHTML='<div id="empty">Ошибка парсинга M3U</div>'}
+        }catch(e){
+            if(!viaProxy){
+                loadChannelsFromRemote(window.location.origin+'/cgi-bin/playlist_proxy.cgi',true);
+                return;
+            }
+            chList.innerHTML='<div id="empty">Ошибка парсинга M3U</div>';
+        }
     };
     x.onerror=x.ontimeout=function(){
-        chList.innerHTML='<div id="empty">Не удалось загрузить M3U в браузере (часто CORS). Проектор: <code style="font-size:11px">'+window.location.origin+'/playlist.m3u</code><br><button class="btn-play" style="margin-top:10px" onclick="loadChannelsFromJson()">Попробовать локальный список</button></div>';
+        if(!viaProxy){
+            loadChannelsFromRemote(window.location.origin+'/cgi-bin/playlist_proxy.cgi',true);
+            return;
+        }
+        chList.innerHTML='<div id="empty">Не удалось загрузить плейлист. Проектор: <code style="font-size:11px">'+window.location.origin+'/playlist.m3u</code></div>';
     };
     x.send();
 }
@@ -517,7 +527,8 @@ function loadChannels(){
     fetchMeta(function(m){
         setLinkBadge(m.playlist_cache==='0');
         if(m.playlist_cache==='0'&&m.playlist_url){
-            loadChannelsFromRemote(m.playlist_url);
+            // Prefer same-origin proxy (no CORS, no flash write)
+            loadChannelsFromRemote(window.location.origin+'/cgi-bin/playlist_proxy.cgi',true);
         }else{
             loadChannelsFromJson();
         }
@@ -576,7 +587,38 @@ function loadEpgFromUrl(url,asText){
 function loadEpg(){
     fetchMeta(function(m){
         if(m.epg_cache==='0'&&m.epg_url){
-            loadEpgFromUrl(m.epg_url,true);
+            // Proxy avoids CORS; response may be gzip — try DOMParser on text
+            var x=new XMLHttpRequest();
+            x.open('GET',window.location.origin+'/cgi-bin/epg_proxy.cgi',true);
+            x.timeout=45000;
+            x.responseType='arraybuffer';
+            x.onload=function(){
+                try{
+                    var buf=x.response;
+                    var bytes=new Uint8Array(buf);
+                    var text='';
+                    if(bytes.length>=2&&bytes[0]===0x1f&&bytes[1]===0x8b){
+                        // gzip — browser cannot gunzip without DecompressionStream
+                        if(typeof DecompressionStream!=='undefined'){
+                            var ds=new DecompressionStream('gzip');
+                            var stream=new Response(buf).body.pipeThrough(ds);
+                            new Response(stream).text().then(function(t){
+                                var xml=new DOMParser().parseFromString(t,'text/xml');
+                                ingestEpgXml(xml);
+                            }).catch(function(){});
+                            return;
+                        }
+                        // fallback: ask local epg.xml (may 302)
+                        loadEpgFromUrl(window.location.origin+'/epg.xml',false);
+                        return;
+                    }
+                    for(var i=0;i<bytes.length;i++)text+=String.fromCharCode(bytes[i]);
+                    var xml=new DOMParser().parseFromString(text,'text/xml');
+                    ingestEpgXml(xml);
+                }catch(e){loadEpgFromUrl(m.epg_url,true)}
+            };
+            x.onerror=function(){loadEpgFromUrl(m.epg_url,true)};
+            x.send();
         }else{
             loadEpgFromUrl(window.location.origin+'/epg.xml',false);
         }
@@ -797,10 +839,11 @@ var params=new URLSearchParams(window.location.search);
 var sUrl=params.get('url'),sIdx=params.get('idx'),pUrl=params.get('pl');
 loadFavorites();
 
-// Restore volume
+// Restore volume / mute
 try{
     var savedVol=localStorage.getItem('iptv-volume');
     if(savedVol!==null){vid.volume=parseFloat(savedVol)}
+    if(localStorage.getItem('iptv-muted')==='1'){vid.muted=true}
 }catch(e){}
 
 if(pUrl){loadPlUrl(pUrl)}
@@ -819,9 +862,9 @@ loadEpg();
 
 document.addEventListener('keydown',function(e){
     if(e.target.tagName==='INPUT')return;
-    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'){
         e.preventDefault();
-        var d=e.key==='ArrowDown'?1:-1,ni=curIdx+d;
+        var d=(e.key==='ArrowDown'||e.key==='ArrowRight')?1:-1,ni=curIdx+d;
         if(ni>=0&&ni<channels.length){
             play(channels[ni].u,ni);
             var fi=fIdx(ni);
@@ -829,7 +872,12 @@ document.addEventListener('keydown',function(e){
         }
     }
     if(e.key===' '){e.preventDefault();vid.paused?vid.play():vid.pause()}
-    if(e.key==='f'||e.key==='F'||e.key==='а'||e.key==='А')toggleFs();
+    if(e.key==='m'||e.key==='M'||e.key==='ь'||e.key==='Ь'){
+        e.preventDefault();
+        vid.muted=!vid.muted;
+        try{localStorage.setItem('iptv-muted',vid.muted?'1':'0')}catch(err){}
+    }
+    if(e.key==='f'||e.key==='F'||e.key==='а'||e.key==='А'){e.preventDefault();toggleFs()}
 });
 
 urlIn.addEventListener('keydown',function(e){if(e.key==='Enter')handleUrl()});

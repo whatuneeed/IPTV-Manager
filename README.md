@@ -1,21 +1,22 @@
-# IPTV Manager для OpenWrt v3.27
+# IPTV Manager для OpenWrt v3.28
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.27** — UX polish: одно меню LuCI, компактная шапка, admin/player embed, TV-first плеер.
+> **v3.28** — `playlist_proxy` для link-mode плеера без CORS; бэкап на Обзоре; Telegram без спама; TV-клавиши.
 
 ## Возможности
 
 ### Плеер
 - HLS-плеер с боковым списком каналов, поиском и EPG
 - PiP, полноэкранный режим, catchup/архив
-- В link mode список каналов грузится в браузере с `PLAYLIST_URL` (роутер не кеширует); если CORS режет источник — используйте проектор/`/playlist.m3u`
+- В link mode M3U идёт через `/cgi-bin/playlist_proxy.cgi` (pipe wget→stdout, без записи на флешку) — без CORS-лотереи
 - Локальный `hls.js` (CDN — только fallback)
-- Горячие клавиши: стрелки, пробел, F
+- Горячие клавиши: ←/→ и ↑/↓ канал, пробел pause, **M** mute, **F** fullscreen
 
 ### LuCI
 - Один пункт меню **IPTV Manager** (без подвкладок)
 - Компактная шапка: статус, Админка | Плеер, старт/стоп, меню «⋯» со ссылками
+- На **Обзоре**: «Скачать настройки» / «Восстановить»
 
 ### Плейлист
 - Режим ссылки (по умолчанию): роутер помнит URL, `/playlist.m3u` отдаёт 302 — без копии на флешке
@@ -31,14 +32,31 @@
 
 ### Автоматизация
 - Расписание автообновления плейлиста и EPG (procd scheduler; в link mode не качает)
+- Telegram: только сервер up/down, ошибка апдейта, (опц.) link URL недоступен
 - Обновление полного дерева модулей через `install.sh`
 - Автозапуск при старте роутера
-- Экспресс-настройка (URL плейлиста, EPG, пароль)
 
 ### Хранение
 - Link mode: на роутере только URL в conf; M3U/EPG не кешируются
 - Опциональный кеш EPG в RAM (`/tmp/iptv-epg.xml.gz`) при `EPG_CACHE=1`
 - Код: `/usr/share/iptv-manager/`, конфиги: `/etc/iptv/`
+
+## Для себя через месяц
+
+| Что | Как |
+|-----|-----|
+| Link mode | В плейлисте/EPG галка «Не скачивать на роутер» → 302 с роутера на источник |
+| URL проектора | `http://ROUTER:8082/playlist.m3u` и `…/epg.xml` |
+| Смотреть в LuCI/браузере | Вкладка Плеер → proxy CGI (CORS не мешает) |
+| Обновить | Обзор/Настройки → «Обновить», или `sh install.sh --non-interactive --update` |
+| Бэкап | Обзор → «Скачать настройки» / «Восстановить» (только `/etc/iptv`) |
+| Что **не** на роутере | В link mode сам M3U и EPG — только URL в conf |
+
+### Smoke после апдейта
+1. Update → LuCI Services → IPTV Manager открывается  
+2. `/playlist.m3u` и `/epg.xml` → 302 в link mode  
+3. Плеер в LuCI показывает каналы  
+4. Проектор играет с `http://ROUTER:8082/playlist.m3u`
 
 ## Требования
 
@@ -64,7 +82,7 @@ luci-app-iptv-manager/root/usr/share/iptv-manager/
     ├── server.sh            # start/stop через init.d
     ├── scheduler.sh
     ├── security.sh
-    ├── cgi.sh               # Генерация admin.cgi
+    ├── cgi.sh               # Генерация admin.cgi + playlist/epg proxy
     ├── telegram.sh
     └── catchup.sh
 ```
@@ -76,6 +94,8 @@ luci-app-iptv-manager/root/usr/share/iptv-manager/
 | Endpoint | Auth | Описание |
 |----------|------|----------|
 | `?action=health` | Нет | server, playlist, epg, uptime, version |
+| `?action=playlist_meta` | Нет | URLs + cache flags для плеера |
+| `?action=playlist_proxy` / CGI `playlist_proxy.cgi` | Нет | stream M3U (no flash) |
 | `?action=check_channel` | Токен* | Проверка канала |
 | `?action=refresh_playlist` | Токен* | Обновить плейлист |
 | `?action=refresh_epg` | Токен* | Обновить EPG |
@@ -109,7 +129,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.27-*.ipk
+opkg install luci-app-iptv-manager_3.28-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -120,6 +140,7 @@ opkg install luci-app-iptv-manager_3.27-*.ipk
 | Плейлист | `http://192.168.1.1:8082/playlist.m3u` |
 | EPG | `http://192.168.1.1:8082/epg.xml` (symlink → `epg.cgi`) |
 | HLS-плеер | `http://192.168.1.1:8082/player.html` |
+| Proxy M3U (браузер) | `http://192.168.1.1:8082/cgi-bin/playlist_proxy.cgi` |
 
 ## Подключение телевизора
 
@@ -151,9 +172,16 @@ opkg install luci-app-iptv-manager_3.27-*.ipk
 
 ## История
 
+### v3.28
+- `playlist_proxy.cgi` / `epg_proxy.cgi`: stream без записи на flash (link-mode плеер без CORS)
+- Обзор: «Скачать настройки» / «Восстановить»; README self-help
+- Telegram: только up/down, ошибка апдейта, link URL down
+- TV keys: ←/→ канал, M mute, F fullscreen; install hard-fail без app.js/playlist.cgi/proxy/menu
+
 ### v3.27
 - Design polish: без submenu IPTV/Плеер/Сервер; chrome в одну строку
 - Admin/player embed-mode внутри LuCI; тёмный video stage; quieter channel list
+- [Release](https://github.com/whatuneeed/IPTV-Manager/releases/tag/v3.27)
 
 ### v3.26
 - Одна вкладка LuCI «IPTV Manager»: шапка (статус/старт-стоп) + Админка | Плеер
