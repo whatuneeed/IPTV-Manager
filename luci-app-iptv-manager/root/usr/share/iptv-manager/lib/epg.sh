@@ -4,13 +4,32 @@
 # Загрузка и обработка телепрограммы
 # ==========================================
 
-# Загрузить EPG → /tmp/iptv-epg.xml.gz
+# Save EPG URL (+ optional cache flag). cache: 0=link, 1=download
+epg_save_url() {
+    local url="$1"
+    local cache="${2:-1}"
+    case "$cache" in 0|1) ;; *) cache=1 ;; esac
+    printf 'EPG_URL="%s"\nEPG_CACHE="%s"\n' "$(_cfg_escape "$url")" "$cache" > "$EPG_CONFIG"
+}
+
+# Загрузить EPG → /tmp/iptv-epg.xml.gz (skipped in link mode)
 epg_download() {
     local url="$1"
+    local cache="${2:-}"
 
     if ! _validate_url "$url"; then
         log_error "Invalid EPG URL: $url"
         return 1
+    fi
+
+    load_epg
+    [ -z "$cache" ] && cache="${EPG_CACHE:-1}"
+
+    if [ "$cache" = "0" ]; then
+        epg_save_url "$url" "0"
+        rm -f "$EPG_GZ" "$EPG_TD" /tmp/epg-dl.tmp
+        log_info "EPG link saved (cache=0): $url"
+        return 0
     fi
 
     local tmp="$EPG_TD"
@@ -32,8 +51,7 @@ epg_download() {
         log_info "EPG downloaded: $sz"
         telegram_epg_updated "$sz" 2>/dev/null || true
 
-        # Сохраняем URL
-        printf 'EPG_URL="%s"\n' "$url" > "$EPG_CONFIG"
+        epg_save_url "$url" "1"
 
         # Обновляем расписание
         local now
@@ -57,7 +75,12 @@ epg_refresh() {
         log_error "EPG URL not configured"
         return 1
     fi
-    epg_download "$EPG_URL"
+    # Link mode: nothing to download (redirect only)
+    if [ "${EPG_CACHE:-1}" = "0" ]; then
+        log_info "EPG link mode — skip download"
+        return 0
+    fi
+    epg_download "$EPG_URL" "1"
 }
 
 # Получить текущие передачи из EPG (JSON для админки)

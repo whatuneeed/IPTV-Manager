@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.24 (API only)
+# IPTV Manager Admin CGI — v3.25 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.24"
+CUR_VER="3.25"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -67,6 +67,25 @@ _clear_local_playlist() {
     rm -f "$PL" /www/iptv/channels.json
     # Keep empty stub so tools that expect a file do not break
     echo "#EXTM3U" > "$PL"
+}
+
+_write_epg_conf() {
+    . "$EXC" 2>/dev/null || true
+    _eu="${EPG_URL:-}"
+    _ec="${EPG_CACHE:-1}"
+    while [ "$#" -ge 2 ]; do
+        case "$1" in
+            EPG_URL) _eu="$2" ;;
+            EPG_CACHE) _ec="$2" ;;
+        esac
+        shift 2
+    done
+    case "$_ec" in 0|1) ;; *) _ec=1 ;; esac
+    printf 'EPG_URL="%s"\nEPG_CACHE="%s"\n' "$(_cfg_escape "$_eu")" "$(_cfg_escape "$_ec")" > "$EXC"
+}
+
+_clear_local_epg() {
+    rm -f "$EGZ" /tmp/epg-dl.tmp /tmp/iptv-epg-dl.xml
 }
 
 auth_fail() { printf 'Status: 401 Unauthorized\r\nWWW-Authenticate: Basic realm="IPTV Manager"\r\nContent-Type: application/json\r\n\r\n{"status":"error","message":"Unauthorized"}\r\n'; exit 0; }
@@ -163,9 +182,21 @@ esac
 # Health — no auth, before other gates
 if [ "$ACTION" = "health" ]; then
     json_hdr
+    . "$EC" 2>/dev/null || true
+    . "$EXC" 2>/dev/null || true
     _srv="stopped"; wget -q --timeout=2 -O /dev/null "http://127.0.0.1:${IPTV_PORT}/" 2>/dev/null && _srv="ok"
-    _pl="missing"; [ -f "$PL" ] && [ -s "$PL" ] && _pl="ok"
-    _epg="missing"; [ -f "$EGZ" ] && [ -s "$EGZ" ] && _epg="ok"
+    _pl="missing"
+    if [ "${PLAYLIST_CACHE:-1}" = "0" ] && [ -n "$PLAYLIST_URL" ]; then
+        _pl="link"
+    elif [ -f "$PL" ] && [ -s "$PL" ]; then
+        _pl="ok"
+    fi
+    _epg="missing"
+    if [ "${EPG_CACHE:-1}" = "0" ] && [ -n "$EPG_URL" ]; then
+        _epg="link"
+    elif [ -f "$EGZ" ] && [ -s "$EGZ" ]; then
+        _epg="ok"
+    fi
     _uptxt="--"
     if [ -f /tmp/iptv-start.ts ]; then
         _sn=$(cat /tmp/iptv-start.ts 2>/dev/null); _now=$(date +%s)
@@ -252,7 +283,15 @@ if [ -n "$ACTION" ]; then
 
         refresh_epg)
             . "$EXC" 2>/dev/null
-            if [ -n "$EPG_URL" ] && _validate_cgi_url "$EPG_URL"; then
+            if [ -z "$EPG_URL" ] || ! _validate_cgi_url "$EPG_URL"; then
+                printf '{"status":"error","message":"EPG URL не задан"}'
+            elif [ "${EPG_CACHE:-1}" = "0" ]; then
+                if wget -q --spider --timeout=10 --no-check-certificate "$EPG_URL" 2>/dev/null; then
+                    printf '{"status":"ok","message":"Ссылка EPG доступна (редирект, без скачивания)","cache":"0"}'
+                else
+                    printf '{"status":"error","message":"EPG URL недоступен"}'
+                fi
+            else
                 TD="/tmp/epg-dl.tmp"; _ok=false; _trials=0
                 while [ "$_trials" -lt 3 ] && [ "$_ok" = "false" ]; do
                     wget -q --timeout=30 --header="User-Agent: VLC/3.0" --no-check-certificate -O "$TD" "$EPG_URL" 2>/dev/null && [ -s "$TD" ] && {
@@ -264,9 +303,9 @@ if [ -n "$ACTION" ]; then
                 done
                 [ "$_ok" = "true" ] && [ -f "$EGZ" ] && [ -s "$EGZ" ] && {
                     SZ=$(wc -c < "$EGZ"); SZKB=$((SZ / 1024))
-                    printf '{"status":"ok","message":"EPG обновлён! gz: %s KB"}' "$SZKB"
+                    printf '{"status":"ok","message":"EPG обновлён! gz: %s KB","cache":"1"}' "$SZKB"
                 } || printf '{"status":"error","message":"Ошибка EPG"}'
-            else printf '{"status":"error","message":"EPG URL не задан"}'; fi ;;
+            fi ;;
 
         set_playlist_url)
             NU=$(_sanitize_cgi_url "$(_urldecode "$(echo "$POST_DATA" | sed -n 's/.*url=\([^&]*\).*/\1/p')")")
@@ -292,14 +331,29 @@ if [ -n "$ACTION" ]; then
 
         set_epg_url)
             NU=$(_sanitize_cgi_url "$(_urldecode "$(echo "$POST_DATA" | sed -n 's/.*url=\([^&]*\).*/\1/p')")")
+            CACHE=$(echo "$POST_DATA" | sed -n 's/.*cache=\([^&]*\).*/\1/p')
+            case "$CACHE" in 0) CACHE=0 ;; *) CACHE=1 ;; esac
             if [ -n "$NU" ] && _validate_cgi_url "$NU"; then
-                printf 'EPG_URL="%s"\n' "$(_cfg_escape "$NU")" > "$EXC"
-                TD="/tmp/epg-dl.tmp"
-                wget -q --timeout=30 --header="User-Agent: VLC/3.0" --no-check-certificate -O "$TD" "$NU" 2>/dev/null && [ -s "$TD" ] && {
-                    M=$(hexdump -n 2 -e '2/1 "%02x"' "$TD" 2>/dev/null)
-                    [ "$M" = "1f8b" ] && cp "$TD" "$EGZ" || gzip -c "$TD" > "$EGZ" 2>/dev/null
-                    rm -f "$TD"; printf '{"status":"ok","message":"EPG загружен"}'
-                } || { rm -f "$TD"; printf '{"status":"error","message":"Ошибка загрузки EPG"}'; }
+                _write_epg_conf EPG_URL "$NU" EPG_CACHE "$CACHE"
+                if [ "$CACHE" = "0" ]; then
+                    _clear_local_epg
+                    # No scheduled download needed in link mode
+                    . "$SC" 2>/dev/null || true
+                    printf 'PLAYLIST_INTERVAL="%s"\nEPG_INTERVAL="0"\nPLAYLIST_LAST_UPDATE="%s"\nEPG_LAST_UPDATE="%s"\n' \
+                        "${PLAYLIST_INTERVAL:-0}" "${PLAYLIST_LAST_UPDATE:---}" "${EPG_LAST_UPDATE:---}" > "$SC"
+                    if wget -q --spider --timeout=10 --no-check-certificate "$NU" 2>/dev/null; then
+                        printf '{"status":"ok","message":"Ссылка EPG сохранена. /epg.xml → редирект (без скачивания)","cache":"0"}'
+                    else
+                        printf '{"status":"ok","message":"Ссылка EPG сохранена (источник сейчас недоступен)","cache":"0"}'
+                    fi
+                else
+                    TD="/tmp/epg-dl.tmp"
+                    wget -q --timeout=30 --header="User-Agent: VLC/3.0" --no-check-certificate -O "$TD" "$NU" 2>/dev/null && [ -s "$TD" ] && {
+                        M=$(hexdump -n 2 -e '2/1 "%02x"' "$TD" 2>/dev/null)
+                        [ "$M" = "1f8b" ] && cp "$TD" "$EGZ" || gzip -c "$TD" > "$EGZ" 2>/dev/null
+                        rm -f "$TD"; printf '{"status":"ok","message":"EPG загружен","cache":"1"}'
+                    } || { rm -f "$TD"; printf '{"status":"error","message":"Ошибка загрузки EPG"}'; }
+                fi
             else printf '{"status":"error","message":"Укажите корректный URL"}'; fi ;;
 
         set_schedule)
@@ -321,11 +375,14 @@ if [ -n "$ACTION" ]; then
             else printf '{"status":"error","message":"Укажите название"}'; fi ;;
 
         get_epg)
-            if [ -f "$EGZ" ]; then
+            . "$EXC" 2>/dev/null
+            if [ "${EPG_CACHE:-1}" = "0" ]; then
+                printf '{"status":"ok","rows":[],"cache":"0","message":"Режим ссылки: EPG у источника"}'
+            elif [ -f "$EGZ" ]; then
                 now_ts=$(date '+%Y%m%d%H%M%S' 2>/dev/null)
                 rows=$(gunzip -c "$EGZ" 2>/dev/null | awk -v now="$now_ts" 'BEGIN{printf "[";f=1;c=0}/<programme /{s=$0;st="";ch="";if(match(s,/start="[0-9]+/))st=substr(s,RSTART+7,RLENGTH-7);if(match(s,/channel="[^"]+"/))ch=substr(s,RSTART+9,RLENGTH-9)}/<title/{t=$0;if(match(t,/<title[^>]*>[^<]*<\/title>/)){t=substr(t,RSTART,RLENGTH);gsub(/<[^>]*>/,"",t);ti=t}}/<\/programme>/{if(ti!=""&&ch!=""&&st!=""){if(!f)printf ",";f=0;gsub(/"/,"\\\"",ti);gsub(/"/,"\\\"",ch);printf "{\"t\":\"%s:%s\",\"c\":\"%s\",\"p\":\"%s\"}",substr(st,9,2),substr(st,11,2),ch,ti;c++;if(c>=50)exit}ti=""}END{printf "]"}' 2>/dev/null)
-                printf '{"status":"ok","rows":%s}' "$rows"
-            else printf '{"status":"ok","rows":[]}'; fi ;;
+                printf '{"status":"ok","rows":%s,"cache":"1"}' "$rows"
+            else printf '{"status":"ok","rows":[],"cache":"1"}'; fi ;;
 
         toggle_favorite)
             IDX=$(_sanitize_cgi_idx "$(echo "$POST_DATA" | sed -n 's/.*idx=\([^&]*\).*/\1/p')")
@@ -586,6 +643,8 @@ if [ -f /www/iptv/admin.html ]; then
     _eurl=$(printf '%s' "${EPG_URL:-}" | sed 's/[&|\\]/g')
     _pcache="${PLAYLIST_CACHE:-1}"
     case "$_pcache" in 0|1) ;; *) _pcache=1 ;; esac
+    _ecache="${EPG_CACHE:-1}"
+    case "$_ecache" in 0|1) ;; *) _ecache=1 ;; esac
     _ver="$CUR_VER"
     sed -e "s|__PI__|$_pi|g" \
         -e "s|__EI__|$_ei|g" \
@@ -595,6 +654,7 @@ if [ -f /www/iptv/admin.html ]; then
         -e "s|__PURL__|$_purl|g" \
         -e "s|__EURL__|$_eurl|g" \
         -e "s|__PCACHE__|$_pcache|g" \
+        -e "s|__ECACHE__|$_ecache|g" \
         -e "s|__VER__|$_ver|g" \
         /www/iptv/admin.html
 else
@@ -647,9 +707,27 @@ cgi_generate_epg() {
 
     cat > "$output" << 'EPGCGI'
 #!/bin/sh
+# Serve /epg.xml — redirect (link mode) or local gzip in /tmp
+EXC="/etc/iptv/epg.conf"
 EGZ="/tmp/iptv-epg.xml.gz"
-if [ -f "$EGZ" ]; then
-    printf 'Content-Type: text/xml; charset=utf-8\r\n\r\n'
+EPG_CACHE="1"
+EPG_URL=""
+[ -f "$EXC" ] && . "$EXC" 2>/dev/null
+
+_valid_url() {
+    case "$1" in
+        http://*|https://*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+if [ "${EPG_CACHE:-1}" = "0" ] && [ -n "$EPG_URL" ] && _valid_url "$EPG_URL"; then
+    printf 'Status: 302 Found\r\nLocation: %s\r\nCache-Control: no-store\r\nContent-Type: text/plain\r\nContent-Length: 0\r\n\r\n' "$EPG_URL"
+    exit 0
+fi
+
+if [ -f "$EGZ" ] && [ -s "$EGZ" ]; then
+    printf 'Content-Type: text/xml; charset=utf-8\r\nCache-Control: no-cache\r\n\r\n'
     gunzip -c "$EGZ" 2>/dev/null
 else
     printf 'Content-Type: text/xml\r\n\r\n<?xml version="1.0"?><tv></tv>'

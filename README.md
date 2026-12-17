@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.24
+# IPTV Manager для OpenWrt v3.25
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.24** — режим ссылки: `/playlist.m3u` → 302 на URL источника, без скачивания M3U на роутер.
+> **v3.25** — режим ссылки и для EPG: `/epg.xml` → 302, без скачивания XML в RAM.
 
 ## Возможности
 
@@ -108,7 +108,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.24-*.ipk
+opkg install luci-app-iptv-manager_3.25-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -149,6 +149,10 @@ opkg install luci-app-iptv-manager_3.24-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.25
+- EPG link mode: `EPG_CACHE=0`, `/epg.xml` → HTTP 302, без `/tmp/iptv-epg.xml.gz`
+- Scheduler не качает EPG в link mode; таблица «сейчас в эфире» только при локальном кеше
 
 ### v3.24
 - Режим «Не скачивать на роутер»: `PLAYLIST_CACHE=0`, `/playlist.m3u` → HTTP 302

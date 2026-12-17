@@ -32,27 +32,39 @@ scheduler_tick() {
     N=$(date +%s 2>/dev/null || echo 0)
 
     if [ "${PLAYLIST_INTERVAL:-0}" -gt 0 ] 2>/dev/null; then
-        L=$(_date_to_epoch "${PLAYLIST_LAST_UPDATE:-0}")
-        if [ "$(( (N-L)/3600 ))" -ge "$PLAYLIST_INTERVAL" ] 2>/dev/null; then
-            if type playlist_refresh >/dev/null 2>&1; then
-                playlist_refresh 2>/dev/null || true
+        load_config 2>/dev/null || true
+        # Link mode: redirect only — no periodic fetch/spider
+        if [ "${PLAYLIST_CACHE:-1}" = "0" ]; then
+            :
+        else
+            L=$(_date_to_epoch "${PLAYLIST_LAST_UPDATE:-0}")
+            if [ "$(( (N-L)/3600 ))" -ge "$PLAYLIST_INTERVAL" ] 2>/dev/null; then
+                if type playlist_refresh >/dev/null 2>&1; then
+                    playlist_refresh 2>/dev/null || true
+                fi
+                NT=$(date '+%d.%m.%Y %H:%M')
+                save_sched "$PLAYLIST_INTERVAL" "$EPG_INTERVAL" "$NT" "$EPG_LAST_UPDATE"
+                load_sched
             fi
-            NT=$(date '+%d.%m.%Y %H:%M')
-            save_sched "$PLAYLIST_INTERVAL" "$EPG_INTERVAL" "$NT" "$EPG_LAST_UPDATE"
-            load_sched
         fi
     fi
 
     if [ "${EPG_INTERVAL:-0}" -gt 0 ] 2>/dev/null; then
-        L=$(_date_to_epoch "${EPG_LAST_UPDATE:-0}")
-        if [ "$(( (N-L)/3600 ))" -ge "$EPG_INTERVAL" ] 2>/dev/null; then
-            if type epg_refresh >/dev/null 2>&1; then
-                if ! epg_refresh 2>/dev/null; then
-                    telegram_epg_error 2>/dev/null || true
+        load_epg 2>/dev/null || true
+        # Link mode: never pull EPG onto the router
+        if [ "${EPG_CACHE:-1}" = "0" ]; then
+            :
+        else
+            L=$(_date_to_epoch "${EPG_LAST_UPDATE:-0}")
+            if [ "$(( (N-L)/3600 ))" -ge "$EPG_INTERVAL" ] 2>/dev/null; then
+                if type epg_refresh >/dev/null 2>&1; then
+                    if ! epg_refresh 2>/dev/null; then
+                        telegram_epg_error 2>/dev/null || true
+                    fi
                 fi
+                NT=$(date '+%d.%m.%Y %H:%M')
+                save_sched "$PLAYLIST_INTERVAL" "$EPG_INTERVAL" "$PLAYLIST_LAST_UPDATE" "$NT"
             fi
-            NT=$(date '+%d.%m.%Y %H:%M')
-            save_sched "$PLAYLIST_INTERVAL" "$EPG_INTERVAL" "$PLAYLIST_LAST_UPDATE" "$NT"
         fi
     fi
 }

@@ -129,6 +129,7 @@ hr{border:none;border-top:1px solid var(--border);margin:14px 0}
   <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="https://loganet.vercel.app/LoganetXAll.m3u"></div>
   <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-cache" checked> Не скачивать на роутер (редирект)</label>
   <div class="fg"><label>URL EPG (необязательно)</label><input type="url" id="ob-epg" placeholder="https://iptvx.one/EPG.XML"></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-epg-cache" checked> EPG тоже не скачивать (редирект)</label>
   <div class="bg">
     <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Сохранить плейлист</button>
   </div>
@@ -210,7 +211,9 @@ hr{border:none;border-top:1px solid var(--border);margin:14px 0}
 <!-- EPG -->
 <div class="pn" id="p-epg">
   <h2>Телепрограмма</h2>
-  <div class="fg"><label>URL EPG (XMLTV)</label><input type="url" id="epg-u" placeholder="https://iptvx.one/EPG_LITE"><div class="hint">XML или XML.gz</div></div>
+  <div class="fg"><label>URL EPG (XMLTV)</label><input type="url" id="epg-u" placeholder="https://iptvx.one/EPG_LITE"><div class="hint">XML или XML.gz · клиент: http://IP:8082/epg.xml</div></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="epg-cache" checked> <span>Не скачивать на роутер (редирект 302). Таблица «сейчас в эфире» на роутере недоступна.</span></label>
+  <div id="epg-link-note" class="hint" style="display:none;margin-bottom:10px">Режим ссылки: EPG у источника, в /tmp ничего не лежит. Расписание автозагрузки EPG отключено.</div>
   <div class="bg">
     <button type="button" class="b bp" id="epg-apply-btn" onclick="setEpgUrl()">Применить</button>
     <button type="button" class="b bs" id="epg-refresh-btn" onclick="quickRefresh('epg')">Обновить</button>
@@ -283,7 +286,7 @@ var API='/cgi-bin/admin.cgi';
 var channels=[],epgMap={},favorites=[],PS=150,CP=0,filteredRows=[],showFavOnly=false;
 var selectedChannels=new Set();
 var brokenChannels=new Set();
-var cfg={purl:'',eurl:'',pname:'',ver:'',pi:'0',ei:'0',plu:'—',elu:'—',pcache:'1'};
+var cfg={purl:'',eurl:'',pname:'',ver:'',pi:'0',ei:'0',plu:'—',elu:'—',pcache:'1',ecache:'1'};
 var baseOrigin=location.origin;
 
 function toggleTheme(){
@@ -400,6 +403,7 @@ function updateLinkPills(){
 }
 
 function isLinkMode(){return String(cfg.pcache)==='0'}
+function isEpgLinkMode(){return String(cfg.ecache)==='0'}
 function applyLinkModeUi(){
   var note=document.getElementById('pl-link-note');
   if(note)note.style.display=isLinkMode()?'block':'none';
@@ -407,6 +411,18 @@ function applyLinkModeUi(){
   if(pc)pc.checked=isLinkMode();
   var oc=document.getElementById('ob-cache');
   if(oc)oc.checked=isLinkMode()||!cfg.purl;
+  var en=document.getElementById('epg-link-note');
+  if(en)en.style.display=isEpgLinkMode()?'block':'none';
+  var ec=document.getElementById('epg-cache');
+  if(ec)ec.checked=isEpgLinkMode();
+  var oec=document.getElementById('ob-epg-cache');
+  if(oec)oec.checked=isEpgLinkMode()||!cfg.eurl;
+  var se=document.getElementById('s-epg');
+  if(se&&isEpgLinkMode()){se.value='0';se.disabled=true}
+  else if(se)se.disabled=false;
+  var sp=document.getElementById('s-pl');
+  if(sp&&isLinkMode()){sp.disabled=true}
+  else if(sp)sp.disabled=false;
 }
 function updateOnboard(){
   var el=document.getElementById('onboard');
@@ -427,7 +443,8 @@ function refreshStatus(){
       var epgOk=r.epg==='ok';
       setDot('dot-srv',srvOk?'ok':'bad');
       setText('st-srv',srvOk?'Работает':'Стоп');
-      setText('st-epg',epgOk?'OK':'нет');
+      var epgLabel=r.epg==='link'?'редирект':(epgOk?'OK':'нет');
+      setText('st-epg',epgLabel);
       setText('st-up',r.uptime||'—');
       setText('st-ver',r.version||cfg.ver||'—');
       setText('st-ch',isLinkMode()?'ссылка':String(channels.length||0));
@@ -436,7 +453,7 @@ function refreshStatus(){
         ov.innerHTML='<span class="stat-chip">Сервер: <b>'+(srvOk?'OK':'стоп')+'</b></span>'+
           '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
           '<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
-          '<span class="stat-chip">EPG: <b>'+(epgOk?'OK':'нет')+'</b></span>'+
+          '<span class="stat-chip">EPG: <b>'+epgLabel+'</b></span>'+
           '<span class="stat-chip">RAM uptime: <b>'+escHtml(r.uptime||'—')+'</b></span>';
       }
     }catch(e){}
@@ -474,8 +491,9 @@ function runOnboard(){
     applyLinkModeUi();
     var ep=document.getElementById('ob-epg').value.trim();
     if(ep){
-      act('set_epg_url','url='+encodeURIComponent(ep),function(er){
-        if(er.status==='ok'){toast('EPG загружен','ok');cfg.eurl=ep;var eu=document.getElementById('epg-u');if(eu)eu.value=ep}
+      var ecache=document.getElementById('ob-epg-cache')&&document.getElementById('ob-epg-cache').checked?'0':'1';
+      act('set_epg_url','url='+encodeURIComponent(ep)+'&cache='+ecache,function(er){
+        if(er.status==='ok'){toast(er.message||'EPG сохранён','ok');cfg.eurl=ep;cfg.ecache=ecache;var eu=document.getElementById('epg-u');if(eu)eu.value=ep;applyLinkModeUi()}
         afterOk('set_playlist_url');
         st(isLinkMode()?'playlist':'channels',document.querySelector(isLinkMode()?'[data-tab=playlist]':'[data-tab=channels]'));
       });
@@ -584,25 +602,31 @@ function setPlName(){
 }
 function setEpgUrl(){
   var u=document.getElementById('epg-u').value;if(!u){toast('Введите URL','err');return}
-  act('set_epg_url','url='+encodeURIComponent(u),function(r){
-    if(r.status==='ok'){toast(r.message||'Готово','ok');cfg.eurl=u;afterOk('set_epg_url')}
+  var cache=document.getElementById('epg-cache')&&document.getElementById('epg-cache').checked?'0':'1';
+  act('set_epg_url','url='+encodeURIComponent(u)+'&cache='+cache,function(r){
+    if(r.status==='ok'){toast(r.message||'Готово','ok');cfg.eurl=u;cfg.ecache=cache;applyLinkModeUi();afterOk('set_epg_url')}
     else toast(r.message||'Ошибка','err');
   },document.getElementById('epg-apply-btn'));
 }
 
 function loadEpgTable(){
+  var tb=document.getElementById('epg-tb');
+  if(isEpgLinkMode()){
+    if(tb)tb.innerHTML='<tr><td colspan="3" class="loading">Режим ссылки: программа у источника ('+escHtml(cfg.eurl||'—')+')</td></tr>';
+    return;
+  }
   var x=new XMLHttpRequest();x.open('GET',API+'?action=get_epg',true);x.timeout=15000;
   x.onload=function(){
     try{
-      var r=JSON.parse(x.responseText),tb=document.getElementById('epg-tb');
+      var r=JSON.parse(x.responseText);
       if(r.status==='ok'&&r.rows&&r.rows.length){
         var h='';
         for(var i=0;i<r.rows.length;i++){var row=r.rows[i];h+='<tr><td>'+escHtml(row.t)+'</td><td>'+escHtml(row.c)+'</td><td>'+escHtml(row.p)+'</td></tr>'}
         tb.innerHTML=h;
       }else tb.innerHTML='<tr><td colspan="3" class="loading">Нет данных</td></tr>';
-    }catch(e){document.getElementById('epg-tb').innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'}
+    }catch(e){tb.innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'}
   };
-  x.onerror=x.ontimeout=function(){document.getElementById('epg-tb').innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'};
+  x.onerror=x.ontimeout=function(){tb.innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'};
   x.send();
 }
 
@@ -865,7 +889,7 @@ function validatePlaylist(){
 // Config placeholders from CGI
 (function(){
   cfg.pi='__PI__';cfg.ei='__EI__';cfg.plu='__PLU__';cfg.elu='__ELU__';
-  cfg.pname='__PNAME__';cfg.purl='__PURL__';cfg.eurl='__EURL__';cfg.ver='__VER__';cfg.pcache='__PCACHE__';
+  cfg.pname='__PNAME__';cfg.purl='__PURL__';cfg.eurl='__EURL__';cfg.ver='__VER__';cfg.pcache='__PCACHE__';cfg.ecache='__ECACHE__';
   // If placeholders not replaced, clear junk
   if(cfg.purl.indexOf('__')===0)cfg.purl='';
   if(cfg.eurl.indexOf('__')===0)cfg.eurl='';
@@ -873,6 +897,8 @@ function validatePlaylist(){
   if(cfg.ver.indexOf('__')===0)cfg.ver='';
   if(cfg.pcache.indexOf('__')===0)cfg.pcache='1';
   if(cfg.pcache!=='0')cfg.pcache='1';
+  if(cfg.ecache.indexOf('__')===0)cfg.ecache='1';
+  if(cfg.ecache!=='0')cfg.ecache='1';
   var si=document.getElementById('s-pl');if(si)si.value=cfg.pi||'0';
   var se=document.getElementById('s-epg');if(se)se.value=cfg.ei||'0';
   var v=document.getElementById('admin-ver');if(v)v.textContent='OpenWrt · v'+(cfg.ver||'');

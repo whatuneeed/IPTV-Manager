@@ -330,7 +330,10 @@ menu_epg() {
     echo -ne "${YELLOW}> ${NC}"; read c </dev/tty
     case "$c" in
         1) echo -ne "${YELLOW}EPG URL: ${NC}"; read url </dev/tty
-           [ -n "$url" ] && epg_download "$url" ;;
+           if [ -n "$url" ]; then
+               epg_download "$url" "0"
+               echo_success "Ссылка EPG сохранена (редирект)"
+           fi ;;
         2) epg_refresh ;;
         3) epg_remove ;;
     esac
@@ -538,7 +541,8 @@ express_setup() {
     echo -e "${YELLOW}[2/5] EPG URL (Enter = пропустить)${NC}"
     echo -ne "${YELLOW}EPG: ${NC}"; read epg_url </dev/tty
     if [ -n "$epg_url" ]; then
-        epg_download "$epg_url" || echo_error "EPG не загружен"
+        epg_download "$epg_url" "0" || echo_error "EPG не сохранён"
+        echo_success "Ссылка EPG сохранена (редирект, без скачивания)"
     else
         echo_info "EPG пропущен"
     fi
