@@ -106,7 +106,8 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0}
   .link-pill{width:100%}
   .link-pill code{max-width:calc(100vw - 100px)}
 }
-body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft{display:none!important}
+body.embed .h,body.embed #status-strip,body.embed .ft{display:none!important}
+body.embed .links{margin-bottom:12px}
 html.embed,body.embed{background:var(--bg);min-height:100%}
 body.embed .c{max-width:none;padding:0 0 24px;min-height:100%}
 body.embed .onboard{margin-top:0}
@@ -122,6 +123,11 @@ body.embed .tb .t{margin-bottom:0}
 .warn-banner{display:none;margin:0 0 12px;padding:10px 12px;border:1px solid var(--warn);border-radius:8px;background:transparent;color:var(--text);font-size:13px;line-height:1.4}
 .warn-banner.show{display:block}
 .warn-banner a,.warn-banner button.linkish{color:var(--primary);font-weight:600}
+details.adv{margin-top:4px;border-top:1px solid var(--border);padding-top:12px}
+details.adv summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);list-style:none}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary:hover{color:var(--text)}
+details.adv[open] summary{margin-bottom:10px;color:var(--text)}
 </style>
 </head>
 <body>
@@ -191,6 +197,10 @@ body.embed .tb .t{margin-bottom:0}
     <span class="hint" style="margin:0">Бэкап — только /etc/iptv</span>
   </div>
   <div class="stats-bar" id="ov-stats" style="margin-top:14px"></div>
+  <div class="empty-hint" id="ov-empty" style="display:none;margin-top:8px;padding:16px;border:1px dashed var(--border);border-radius:8px">
+    Укажите URL плейлиста выше или во вкладке «Плейлист». Затем откройте на ТВ:<br>
+    <b id="ov-empty-url">http://РОУТЕР:8082/playlist.m3u</b>
+  </div>
 </div>
 
 <!-- Channels -->
@@ -235,14 +245,15 @@ body.embed .tb .t{margin-bottom:0}
     <button type="button" class="b bo" id="pl-refresh-btn" onclick="quickRefresh('playlist')">Обновить сейчас</button>
   </div>
   <hr>
-  <h3>Объединить / проверить</h3>
-  <div class="sg">
-    <div class="sc"><h3>Объединить URL</h3><div class="fg"><textarea id="merge-urls" placeholder="http://…&#10;http://…"></textarea></div><div class="bg"><button type="button" class="b bo bsm" onclick="mergePlaylists()">Объединить</button></div></div>
-    <div class="sc"><h3>Проверить URL</h3><div class="fg"><input type="url" id="validate-url" placeholder="http://…"></div><div class="bg"><button type="button" class="b bo bsm" onclick="validatePlaylist()">Проверить</button></div></div>
-  </div>
-  <hr>
-  <h3>Исходный M3U</h3>
-  <div class="fg"><textarea id="pl-r" readonly style="min-height:180px"></textarea></div>
+  <details class="adv">
+    <summary>Дополнительно: объединить / проверить / сырой M3U</summary>
+    <div class="sg" style="margin-top:12px">
+      <div class="sc"><h3>Объединить URL</h3><div class="fg"><textarea id="merge-urls" placeholder="http://…&#10;http://…"></textarea></div><div class="bg"><button type="button" class="b bo bsm" onclick="mergePlaylists()">Объединить</button></div></div>
+      <div class="sc"><h3>Проверить URL</h3><div class="fg"><input type="url" id="validate-url" placeholder="http://…"></div><div class="bg"><button type="button" class="b bo bsm" onclick="validatePlaylist()">Проверить</button></div></div>
+    </div>
+    <h3>Исходный M3U</h3>
+    <div class="fg"><textarea id="pl-r" readonly style="min-height:160px"></textarea></div>
+  </details>
 </div>
 
 <!-- EPG -->
@@ -472,9 +483,10 @@ function applyLinkModeUi(){
 function updateOnboard(){
   var el=document.getElementById('onboard');
   if(!el)return;
-  if(isLinkMode()&&cfg.purl){el.classList.remove('show');return}
-  if(!channels.length)el.classList.add('show');
-  else el.classList.remove('show');
+  // Show until playlist URL exists (link or cache)
+  if(cfg.purl){el.classList.remove('show');return}
+  if(channels.length){el.classList.remove('show');return}
+  el.classList.add('show');
 }
 
 function _mark(el,text,cls){
@@ -530,6 +542,14 @@ function refreshStatus(){
       }
       var btn=document.getElementById('ov-check-link');
       if(btn)btn.style.display=(r.playlist==='link'||r.epg==='link')?'':'none';
+      var empty=document.getElementById('ov-empty');
+      if(empty){
+        var noPl=r.playlist==='missing'&&!cfg.purl;
+        empty.style.display=noPl?'block':'none';
+        var eu=document.getElementById('ov-empty-url');
+        if(eu&&cfg.srv)eu.textContent=cfg.srv.replace(/\/$/,'')+'/playlist.m3u';
+      }
+      updateOnboard();
     }catch(e){}
   };
   x.send();
