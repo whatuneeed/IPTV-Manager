@@ -782,23 +782,34 @@ function playCatchupFromEpg(chId,startTs,endTs,catchupId){
     x.send(params);
 }
 
+function _fsEl(){
+    return document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement||null;
+}
+function _fsExit(){
+    var fn=document.exitFullscreen||document.webkitExitFullscreen||document.mozCancelFullScreen||document.msExitFullscreen;
+    if(fn)return fn.call(document);
+}
+function _fsReq(node){
+    if(!node)return Promise.reject();
+    var fn=node.requestFullscreen||node.webkitRequestFullscreen||node.webkitRequestFullScreen||node.mozRequestFullScreen||node.msRequestFullscreen;
+    if(!fn)return Promise.reject();
+    try{
+        var r=fn.call(node);
+        return r&&typeof r.then==='function'?r:Promise.resolve();
+    }catch(e){return Promise.reject(e)}
+}
 function toggleFs(){
-    if(document.fullscreenElement){
-        document.exitFullscreen();
-    } else if(window.parent!==window){
-        var iframes=window.parent.document.querySelectorAll('iframe');
-        for(var i=0;i<iframes.length;i++){
-            try{
-                if(iframes[i].contentWindow===window){
-                    iframes[i].requestFullscreen().catch(function(){});
-                    return;
-                }
-            }catch(e){}
-        }
-        document.documentElement.requestFullscreen().catch(function(){});
-    } else {
-        document.documentElement.requestFullscreen().catch(function(){});
+    if(_fsEl()){_fsExit();return}
+    // LuCI embeds player on :8082 → cross-origin; ask parent to fullscreen the iframe
+    if(window.parent!==window){
+        try{window.parent.postMessage({type:'iptv-fullscreen'},'*')}catch(e){}
     }
+    var wrap=document.getElementById('video-wrap')||document.getElementById('app')||document.documentElement;
+    _fsReq(wrap).catch(function(){
+        return _fsReq(vid);
+    }).catch(function(){
+        return _fsReq(document.documentElement);
+    }).catch(function(){});
 }
 
 function togglePip(){

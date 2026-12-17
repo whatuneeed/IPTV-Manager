@@ -162,11 +162,24 @@ return view.extend({
 		menu.appendChild(menuBtn(_('Копировать epg.xml'), function() { copyText(epgUrl); }));
 		menu.appendChild(E('a', { 'href': adminUrl, 'target': '_blank', 'rel': 'noopener' }, _('Открыть админку :%s').format(port)));
 		menu.appendChild(E('a', { 'href': playerUrlRaw, 'target': '_blank', 'rel': 'noopener' }, _('Открыть плеер :%s').format(port)));
-		var btnFsItem = menuBtn(_('На весь экран'), function() {
+		function toggleFrameFullscreen() {
 			var el = frame;
-			if (el.requestFullscreen) el.requestFullscreen();
-			else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-		});
+			var cur = document.fullscreenElement || document.webkitFullscreenElement || null;
+			if (cur) {
+				var ex = document.exitFullscreen || document.webkitExitFullscreen;
+				if (ex) ex.call(document);
+				return;
+			}
+			var req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+			if (req) {
+				try {
+					var p = req.call(el);
+					if (p && p.catch) p.catch(function() {});
+				} catch (e) {}
+			}
+		}
+
+		var btnFsItem = menuBtn(_('На весь экран'), function() { toggleFrameFullscreen(); });
 		menu.appendChild(btnFsItem);
 
 		var moreWrap = E('div', { 'class': 'iptv-more' }, [btnMore, menu]);
@@ -176,12 +189,21 @@ return view.extend({
 		});
 		document.addEventListener('click', function() { menu.classList.remove('open'); });
 
+		window.addEventListener('message', function(ev) {
+			try {
+				if (!ev.data || ev.data.type !== 'iptv-fullscreen') return;
+				toggleFrameFullscreen();
+			} catch (e) {}
+		});
+
 		var frame = E('iframe', {
 			'class': 'iptv-frame',
 			'id': 'iptv-app-frame',
 			'src': mode === 'player' ? playerUrl : adminUrl,
 			'allowfullscreen': 'true',
-			'allow': 'fullscreen; picture-in-picture'
+			'webkitallowfullscreen': 'true',
+			'mozallowfullscreen': 'true',
+			'allow': 'fullscreen *; picture-in-picture *'
 		});
 		var offline = E('div', { 'class': 'iptv-offline' }, [
 			E('p', {}, _('Сервер на порту %s не отвечает. Нажмите «Запустить».').format(port))

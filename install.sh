@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==========================================
-# IPTV Manager v3.31 — Installer / Updater / Uninstaller
+# IPTV Manager v3.31.1 — Installer / Updater / Uninstaller
 # Usage: wget -q -O - https://raw.githubusercontent.com/whatuneeed/IPTV-Manager/main/install.sh | sh
 # Non-interactive: sh install.sh --non-interactive [--update|--uninstall]
 # ==========================================
@@ -358,7 +358,7 @@ do_install() {
     [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
-    echo -e "  ${GREEN}IPTV Manager v3.31 установлен!${NC}"
+    echo -e "  ${GREEN}IPTV Manager v3.31.1 установлен!${NC}"
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
     echo -e "  Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
     echo -e "  Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
@@ -403,7 +403,7 @@ read_choice() {
 }
 
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
-echo -e "     ${GREEN}IPTV Manager v3.31${NC}"
+echo -e "     ${GREEN}IPTV Manager v3.31.1${NC}"
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
 
 if is_installed; then
