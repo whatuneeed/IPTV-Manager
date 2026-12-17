@@ -18,6 +18,9 @@ cgi_generate_playlist /www/iptv/cgi-bin/playlist.cgi
 
 if [ -f "$HOME_DIR/admin.html" ]; then
     cp "$HOME_DIR/admin.html" /www/iptv/admin.html
+    # Keep LuCI copy in sync (single source in share/)
+    mkdir -p /www/luci-static/resources/view/iptv-manager
+    cp "$HOME_DIR/admin.html" /www/luci-static/resources/view/iptv-manager/admin.html
 elif [ -f /www/luci-static/resources/view/iptv-manager/admin.html ]; then
     cp /www/luci-static/resources/view/iptv-manager/admin.html /www/iptv/admin.html
 fi

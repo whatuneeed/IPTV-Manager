@@ -8,7 +8,6 @@
 <style>
 :root{--bg:#eef1f4;--card:#fff;--text:#1a1d24;--text2:#5c6570;--text3:#8b939e;--border:#dce1e6;--input-bg:#f7f8fa;--hover-bg:#f0f2f5;--primary:#2563eb;--primary-hover:#1d4ed8;--success:#15803d;--danger:#b91c1c;--warn:#b45309;--shadow:0 1px 2px rgba(0,0,0,.05)}
 [data-theme="dark"]{--bg:#0f1419;--card:#1a2332;--text:#e8eef5;--text2:#9aa8b8;--text3:#6b7a8a;--border:#2a3544;--input-bg:#121a24;--hover-bg:#243044;--primary:#3b82f6;--primary-hover:#2563eb;--success:#22c55e;--danger:#ef4444;--warn:#f59e0b;--shadow:0 1px 2px rgba(0,0,0,.25)}
-[data-theme="openwrt"]{--bg:#161821;--card:#1e2230;--text:#c8d0e0;--text2:#8e99b0;--text3:#5c667a;--border:#2e3548;--input-bg:#181c28;--hover-bg:#262c3c;--primary:#6b9bd1;--primary-hover:#5a8ac0;--success:#7cb87c;--danger:#d07070;--warn:#c9a04c;--shadow:0 1px 2px rgba(0,0,0,.3)}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.4}
 .c{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
@@ -70,9 +69,9 @@ hr{border:none;border-top:1px solid var(--border);margin:14px 0}
 @keyframes si{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
 .to{background:#e6f4ea;border:1px solid #1e8e3e;color:#137333}.te{background:#fce8e6;border:1px solid #d93025;color:#c5221f}
 .tw{background:#fef3cd;border:1px solid #ffc107;color:#856404}
-[data-theme="dark"] .to,[data-theme="openwrt"] .to{background:#14532d;border-color:#22c55e;color:#bbf7d0}
-[data-theme="dark"] .te,[data-theme="openwrt"] .te{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
-[data-theme="dark"] .tw,[data-theme="openwrt"] .tw{background:#78350f;border-color:#f59e0b;color:#fde68a}
+[data-theme="dark"] .to{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+[data-theme="dark"] .te{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+[data-theme="dark"] .tw{background:#78350f;border-color:#f59e0b;color:#fde68a}
 .fb{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
 .fb select,.fb input{padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px}
 .fb input{flex:1;min-width:140px}
@@ -303,18 +302,27 @@ var baseOrigin=location.origin;
 
 function toggleTheme(){
   var d=document.documentElement,c=d.getAttribute('data-theme')||'light';
-  var n=c==='light'?'dark':c==='dark'?'openwrt':'light';
-  d.setAttribute('data-theme',n);
+  var n=c==='dark'?'light':'dark';
+  if(n==='dark')d.setAttribute('data-theme','dark');
+  else d.removeAttribute('data-theme');
   var b=document.getElementById('ttb');
-  if(b)b.textContent=n==='light'?'Light':n==='dark'?'Dark':'OpenWrt';
+  if(b)b.textContent=n==='dark'?'Dark':'Light';
   try{localStorage.setItem('iptv-theme',n)}catch(e){}
 }
 (function(){
   try{
     var t=localStorage.getItem('iptv-theme'),b=document.getElementById('ttb');
-    if(window.parent!==window){document.documentElement.setAttribute('data-theme','openwrt');if(b)b.textContent='OpenWrt';return}
-    if(t==='dark'||t==='openwrt'){document.documentElement.setAttribute('data-theme',t);if(b)b.textContent=t==='dark'?'Dark':'OpenWrt'}
-    else if(b)b.textContent='Light';
+    // Embed in LuCI: dark by default (openwrt legacy → dark)
+    if(window.parent!==window){
+      document.documentElement.setAttribute('data-theme','dark');
+      if(b)b.textContent='Dark';
+      return;
+    }
+    if(t==='dark'||t==='openwrt'){
+      document.documentElement.setAttribute('data-theme','dark');
+      if(b)b.textContent='Dark';
+      if(t==='openwrt')try{localStorage.setItem('iptv-theme','dark')}catch(e){}
+    }else if(b)b.textContent='Light';
   }catch(e){}
 })();
 

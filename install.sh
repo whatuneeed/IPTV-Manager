@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==========================================
-# IPTV Manager v3.28.1 — Installer / Updater / Uninstaller
+# IPTV Manager v3.29 — Installer / Updater / Uninstaller
 # Usage: wget -q -O - https://raw.githubusercontent.com/whatuneeed/IPTV-Manager/main/install.sh | sh
 # Non-interactive: sh install.sh --non-interactive [--update|--uninstall]
 # ==========================================
@@ -87,13 +87,9 @@ luci-app-iptv-manager/root/etc/init.d/iptv-manager:etc/init.d/iptv-manager
 luci-app-iptv-manager/root/etc/uci-defaults/99-luci-iptv-manager:etc/uci-defaults/99-luci-iptv-manager
 luci-app-iptv-manager/root/usr/share/luci/menu.d/luci-app-iptv-manager.json:usr/share/luci/menu.d/luci-app-iptv-manager.json
 luci-app-iptv-manager/root/usr/share/rpcd/acl.d/luci-app-iptv-manager.json:usr/share/rpcd/acl.d/luci-app-iptv-manager.json
-luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/admin.html:www/luci-static/resources/view/iptv-manager/admin.html
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/srv.cgi:www/luci-static/resources/view/iptv-manager/srv.cgi
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/srv.html:www/luci-static/resources/view/iptv-manager/srv.html
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/app.js:www/luci-static/resources/view/iptv-manager/app.js
-luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/iptv.js:www/luci-static/resources/view/iptv-manager/iptv.js
-luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/player.js:www/luci-static/resources/view/iptv-manager/player.js
-luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/server.js:www/luci-static/resources/view/iptv-manager/server.js
 player.html:etc/iptv/player.html
 "
 
@@ -174,11 +170,21 @@ install_files() {
     }
 
     mkdir -p /www/luci-static/resources/view/iptv-manager
-    for f in admin.html srv.cgi srv.html app.js iptv.js player.js server.js; do
+    for f in srv.cgi srv.html app.js; do
         [ -f "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" ] && \
             cp "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" /www/luci-static/resources/view/iptv-manager/$f
     done
+    # Single source: share/admin.html → LuCI static (no duplicate in repo)
+    if [ -f /usr/share/iptv-manager/admin.html ]; then
+        cp /usr/share/iptv-manager/admin.html /www/luci-static/resources/view/iptv-manager/admin.html
+    elif [ -f "$TMP_DIR/usr/share/iptv-manager/admin.html" ]; then
+        cp "$TMP_DIR/usr/share/iptv-manager/admin.html" /www/luci-static/resources/view/iptv-manager/admin.html
+    fi
     chmod 755 /www/luci-static/resources/view/iptv-manager/srv.cgi 2>/dev/null
+    # Drop legacy redirect views from older installs
+    rm -f /www/luci-static/resources/view/iptv-manager/iptv.js \
+          /www/luci-static/resources/view/iptv-manager/player.js \
+          /www/luci-static/resources/view/iptv-manager/server.js 2>/dev/null || true
     if [ ! -s /www/luci-static/resources/view/iptv-manager/app.js ]; then
         echo_error "app.js missing — retrying download"
         dl "luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/app.js" \
@@ -188,13 +194,17 @@ install_files() {
         echo_error "CRITICAL: /www/luci-static/resources/view/iptv-manager/app.js not installed"
         return 1
     }
+    [ -s /www/luci-static/resources/view/iptv-manager/admin.html ] || {
+        echo_error "CRITICAL: admin.html not copied to LuCI path"
+        return 1
+    }
     [ -f /usr/share/luci/menu.d/luci-app-iptv-manager.json ] || {
         echo_error "CRITICAL: LuCI menu json missing"
         return 1
     }
     # Drop LuCI module cache so new views are picked up
     rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* /tmp/luci-*cache* 2>/dev/null || true
-    echo_success "LuCI views (app.js OK)"
+    echo_success "LuCI views (app.js + admin from share)"
 
     [ -f "$TMP_DIR/etc/iptv/player.html" ] && cp "$TMP_DIR/etc/iptv/player.html" "$IPTV_DIR/player.html"
     [ -f /usr/share/iptv-manager/player.html ] && cp /usr/share/iptv-manager/player.html "$IPTV_DIR/player.html"
@@ -325,7 +335,7 @@ do_install() {
     [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
-    echo -e "  ${GREEN}IPTV Manager v3.28.1 установлен!${NC}"
+    echo -e "  ${GREEN}IPTV Manager v3.29 установлен!${NC}"
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
     echo -e "  Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
     echo -e "  Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
@@ -370,7 +380,7 @@ read_choice() {
 }
 
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
-echo -e "     ${GREEN}IPTV Manager v3.28.1${NC}"
+echo -e "     ${GREEN}IPTV Manager v3.29${NC}"
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
 
 if is_installed; then

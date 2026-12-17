@@ -72,7 +72,6 @@ generate_server_html() {
 <style>
 :root{--bg:#f0f2f5;--card:#fff;--text:#1a1a2e;--text2:#666;--border:#e0e0e0;--primary:#1a73e8;--success:#1e8e3e;--danger:#d93025;--btn-bg:#fafafa}
 [data-theme="dark"]{--bg:#0a0e1a;--card:#1e293b;--text:#e2e8f0;--text2:#94a3b8;--border:#334155;--primary:#3b82f6;--success:#22c55e;--danger:#ef4444;--btn-bg:#0f172a}
-[data-theme="openwrt"]{--bg:#1a1b26;--card:#24283b;--text:#c0caf5;--text2:#9aa5ce;--border:#3b4261;--primary:#7aa2f7;--success:#9ece6a;--danger:#f7768e;--btn-bg:#1e2030}
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:10px}
 .c{background:var(--card);border-radius:12px;padding:32px;border:1px solid var(--border);box-shadow:0 1px 3px rgba(0,0,0,.06);text-align:center;max-width:360px;width:90%}
@@ -98,8 +97,8 @@ h1{font-size:20px;margin-bottom:8px;color:var(--primary)}
 </div>
 <script>
 var API='/cgi-bin/srv.cgi';
-if(window.parent!==window){document.documentElement.setAttribute('data-theme','openwrt')}
-else{try{var t=localStorage.getItem('iptv-theme');if(t==='dark'||t==='openwrt')document.documentElement.setAttribute('data-theme',t)}catch(e){}}
+if(window.parent!==window){document.documentElement.setAttribute('data-theme','dark')}
+else{try{var t=localStorage.getItem('iptv-theme');if(t==='dark'||t==='openwrt')document.documentElement.setAttribute('data-theme','dark')}catch(e){}}
 function qs(s){return document.querySelector(s)}
 function setStatus(working){
 qs('#status').textContent=working?'● Запущен':'○ Остановлен';

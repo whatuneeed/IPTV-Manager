@@ -10,7 +10,6 @@
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#eef1f4;--panel:#fff;--border:#dce1e6;--text:#1a1d24;--text2:#5c6570;--text3:#8b939e;--accent:#2563eb;--accent2:#1d4ed8;--hover:#f0f2f5;--active:#e8f0fe;--green:#15803d;--red:#b91c1c;--input-bg:#f7f8fa;--shadow:0 1px 2px rgba(0,0,0,.05)}
 [data-theme="dark"]{--bg:#0f1419;--panel:#1a2332;--border:#2a3544;--text:#e8eef5;--text2:#9aa8b8;--text3:#6b7a8a;--accent:#3b82f6;--accent2:#2563eb;--hover:#243044;--active:#1e3a5f;--green:#22c55e;--red:#ef4444;--input-bg:#121a24}
-[data-theme="openwrt"]{--bg:#161821;--panel:#1e2230;--border:#2e3548;--text:#c8d0e0;--text2:#8e99b0;--text3:#5c667a;--accent:#6b9bd1;--accent2:#5a8ac0;--hover:#262c3c;--active:#1f2335;--green:#7cb87c;--red:#d07070;--input-bg:#181c28}
 body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;height:100vh;overflow:hidden}
 #app{display:flex;height:100vh}
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -987,6 +986,7 @@ function closeMore(){
         if(t==='dark'||t==='openwrt'){
             document.documentElement.setAttribute('data-theme','dark');
             if(b)b.textContent='Тема: тёмная';
+            if(t==='openwrt')try{localStorage.setItem('iptv-theme','dark')}catch(e2){}
         }else if(b)b.textContent='Тема: светлая';
     }catch(e){document.body.classList.add('embed')}
     var moreBtn=document.getElementById('more-btn');
