@@ -9,6 +9,11 @@
 uci get iptv.main >/dev/null 2>&1 || {
     uci set iptv.main=iptv
     uci set iptv.main.enabled='1'
+    uci set iptv.main.port='8082'
+    uci commit iptv
+}
+uci -q get iptv.main.port >/dev/null || {
+    uci set iptv.main.port='8082'
     uci commit iptv
 }
 

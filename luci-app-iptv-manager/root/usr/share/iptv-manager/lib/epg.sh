@@ -45,6 +45,7 @@ epg_download() {
     else
         log_error "EPG download failed: $url"
         rm -f "$tmp"
+        telegram_epg_error 2>/dev/null || true
         return 1
     fi
 }

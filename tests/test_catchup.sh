@@ -123,5 +123,26 @@ test_catchup_enrich_channels_json_empty() {
     assertEquals "[]" "$(cat "$outfile")"
 }
 
+# Full-list index: channel 0 has no catchup, channel 1 does
+test_catchup_get_url_full_index() {
+    cat > "$PLAYLIST_FILE" << 'EOF'
+#EXTM3U
+#EXTINF:-1,No Catchup
+http://stream.example.com/plain.ts
+#EXTINF:-1 catchup="shift" catchup-days="7",With Catchup
+http://stream.example.com/arch.ts
+EOF
+    now=$(date +%s)
+    start=$((now - 3600))
+    end=$now
+    # idx 0 → no catchup
+    out0=$(catchup_get_url "channel_idx=0&start_ts=${start}&end_ts=${end}")
+    assertContains "idx0 no catchup" "$out0" "не поддерживает"
+    # idx 1 → catchup channel
+    out1=$(catchup_get_url "channel_idx=1&start_ts=${start}&end_ts=${end}")
+    assertContains "idx1 ok" "$out1" '"status":"ok"'
+    assertContains "idx1 url" "$out1" "utc="
+}
+
 # Load shunit2
 . "$SCRIPT_DIR/shunit2"

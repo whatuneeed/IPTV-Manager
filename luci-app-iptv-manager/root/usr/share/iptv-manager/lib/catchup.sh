@@ -57,27 +57,31 @@ catchup_parse_m3u() {
 }
 
 # --- Утилита: timestamp → date components (BusyBox-compatible) ---
+# Optional CATCHUP_TZ_OFFSET (hours) shifts UTC for {Y}/{m}/{d} templates
 _ts_to_date() {
     local ts="$1"
-    # BusyBox date doesn't support -d, use awk for conversion
+    local off="${CATCHUP_TZ_OFFSET:-0}"
+    case "$off" in ''|*[!0-9-]*) off=0 ;; esac
+    ts=$((ts + off * 3600))
     awk -v ts="$ts" 'BEGIN{
-        # Unix epoch to YMDHMS
-        # This is approximate but works on BusyBox
         days = int(ts / 86400)
         rem = ts - days * 86400
+        if (rem < 0) { rem += 86400; days-- }
         h = int(rem / 3600); rem = rem - h * 3600
         m = int(rem / 60); s = rem - m * 60
-        # Approximate year from days since 1970
-        y = 1970 + int(days / 365.25)
-        # Approximate month/day (rough)
-        doy = days - int((y - 1970) * 365.25)
-        if(doy < 0) { y--; doy = days - int((y - 1970) * 365.25) }
+        y = 1970
+        while (1) {
+            ly = (y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)) ? 366 : 365
+            if (days < ly) break
+            days -= ly
+            y++
+        }
         mdays[1]=31; mdays[2]=28; mdays[3]=31; mdays[4]=30; mdays[5]=31; mdays[6]=30
         mdays[7]=31; mdays[8]=31; mdays[9]=30; mdays[10]=31; mdays[11]=30; mdays[12]=31
-        if(y%4==0) mdays[2]=29
+        if (y%4==0 && (y%100!=0 || y%400==0)) mdays[2]=29
         mo = 1
-        while(mo <= 12 && doy >= mdays[mo]) { doy -= mdays[mo]; mo++ }
-        printf "%04d %02d %02d %02d %02d %02d", y, mo, doy+1, h, m, s
+        while (mo <= 12 && days >= mdays[mo]) { days -= mdays[mo]; mo++ }
+        printf "%04d %02d %02d %02d %02d %02d", y, mo, days+1, h, m, s
     }'
 }
 
@@ -169,18 +173,34 @@ catchup_get_url() {
     case "$start_ts" in ''|*[!0-9]*) printf '{"status":"error","message":"Неверное время начала"}'; return 1 ;; esac
     case "$end_ts" in ''|*[!0-9]*) printf '{"status":"error","message":"Неверное время окончания"}'; return 1 ;; esac
 
-    # Находим канал по индексу
-    local channel_data
-    channel_data=$(catchup_parse_m3u | sed -n "$((idx + 1))p")
-    [ -z "$channel_data" ] && { printf '{"status":"error","message":"Канал не найден"}'; return 1; }
+    # Index is full playlist channel index (same as player / channels.json idx)
+    local playlist="${PLAYLIST_FILE:-/etc/iptv/playlist.m3u}"
+    local channel_url="" catchup_type="" catchup_source="" catchup_days="3"
+    eval "$(
+        awk -v want="$idx" '
+        BEGIN { i=0 }
+        /#EXTINF:/ {
+            cp=""; cps=""; cpd="3"
+            p=index($0,"catchup=\""); if(p>0){s=substr($0,p+9);e=index(s,"\"");cp=substr(s,1,e-1)}
+            p=index($0,"catchup-source=\""); if(p>0){s=substr($0,p+16);e=index(s,"\"");cps=substr(s,1,e-1)}
+            p=index($0,"catchup-days=\""); if(p>0){s=substr($0,p+14);e=index(s,"\"");cpd=substr(s,1,e-1)}
+            next
+        }
+        /^http/ {
+            if (i == want) {
+                gsub(/"/, "\\\"", $0)
+                gsub(/"/, "\\\"", cps)
+                printf "channel_url=\"%s\"; catchup_type=\"%s\"; catchup_source=\"%s\"; catchup_days=\"%s\"\n", $0, cp, cps, cpd
+                exit
+            }
+            i++
+        }
+        ' "$playlist" 2>/dev/null
+    )"
 
-    local channel_url catchup_type catchup_source catchup_days
-    channel_url=$(echo "$channel_data" | grep -o '"url":"[^"]*"' | head -1 | sed 's/"url":"//;s/"//')
-    catchup_type=$(echo "$channel_data" | grep -o '"catchup":"[^"]*"' | head -1 | sed 's/"catchup":"//;s/"//')
-    catchup_source=$(echo "$channel_data" | grep -o '"catchup_source":"[^"]*"' | head -1 | sed 's/"catchup_source":"//;s/"//')
-    catchup_days=$(echo "$channel_data" | grep -o '"catchup_days":[0-9]*' | head -1 | sed 's/"catchup_days"://')
-
+    [ -z "$channel_url" ] && { printf '{"status":"error","message":"Канал не найден"}'; return 1; }
     [ -z "$catchup_type" ] && { printf '{"status":"error","message":"Канал не поддерживает архив"}'; return 1; }
+    catchup_id=$(printf '%s' "$catchup_id" | tr -cd 'A-Za-z0-9._-')
 
     # Проверяем окно архива
     local now_ts

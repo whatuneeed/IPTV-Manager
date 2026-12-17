@@ -166,6 +166,14 @@ hr{border:none;border-top:1px solid var(--border);margin:12px 0}
 <div class="sc"><h3>Пароль</h3><div class="fg"><label>Логин</label><input type="text" id="sec-user" placeholder="Пусто = отключить"></div><div class="fg"><label>Пароль</label><input type="password" id="sec-pass" placeholder="Пусто = отключить"></div><div class="bg"><button class="b bp bsm" onclick="saveSecurity()">Сохранить</button></div></div>
 <div class="sc"><h3>API токен</h3><div class="fg"><label>Токен</label><input type="text" id="sec-token" placeholder="Пусто = отключить"></div><div class="bg"><button class="b bs bsm" onclick="saveToken()">Сохранить</button></div></div>
 </div>
+<div class="fg"><label>IP whitelist (через пробел, пусто = все)</label><input type="text" id="sec-whitelist" placeholder="192.168.1.10 192.168.1.20"></div>
+<div class="bg"><button class="b bp bsm" onclick="saveWhitelist()">Сохранить whitelist</button></div>
+<hr>
+<h3>Telegram</h3>
+<div class="fg"><label>Bot token</label><input type="text" id="tg-token" placeholder="123:ABC..."></div>
+<div class="fg"><label>Chat ID</label><input type="text" id="tg-chat" placeholder="-100..."></div>
+<div class="fg"><label><input type="checkbox" id="tg-en"> Включить</label></div>
+<div class="bg"><button class="b bp bsm" onclick="saveTelegram()">Сохранить</button><button class="b bo bsm" onclick="testTelegram()">Тест</button></div>
 <hr>
 <h3>Дополнительно</h3>
 <div class="sg">
@@ -210,13 +218,20 @@ function cp(b){var c=b.previousElementSibling,r=document.createRange();r.selectN
 // Toast with loading support
 function toast(m,t,dur){var d=document.createElement('div');d.className='toast '+(t==='ok'?'to':t==='warn'?'tw':'te');d.innerHTML=m;document.body.appendChild(d);setTimeout(function(){d.remove()},dur||4000)}
 
+function apiToken(){try{return localStorage.getItem('iptv-api-token')||''}catch(e){return ''}}
+function setApiHeaders(x){
+    x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+    var t=apiToken();
+    if(t)x.setRequestHeader('X-API-Token',t);
+}
+
 // API call with error handling
 function act(a,p,cb){
     var btn=arguments[3]||null;
     if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Загрузка...'}
     var x=new XMLHttpRequest();
     x.open('POST',API,true);
-    x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+    setApiHeaders(x);
     x.timeout=60000;
     x.onload=function(){
         try{
@@ -241,7 +256,7 @@ function checkCh(idx){
     if(el)el.innerHTML='<span class="spinner"></span>';
     var x=new XMLHttpRequest();
     x.open('POST',API,true);
-    x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+    setApiHeaders(x);
     x.timeout=10000;
     x.onload=function(){
         try{
@@ -529,7 +544,21 @@ function saveSecurity(){
         else toast(r.message||'Ошибка','err');
     });
 }
-function saveToken(){act('set_token','token='+encodeURIComponent(document.getElementById('sec-token').value))}
+function saveToken(){
+    var t=document.getElementById('sec-token').value;
+    act('set_token','token='+encodeURIComponent(t),function(r){
+        if(r.status==='ok'){
+            try{if(t)localStorage.setItem('iptv-api-token',t);else localStorage.removeItem('iptv-api-token')}catch(e){}
+            toast(r.message||'Токен сохранён','ok');
+        }else toast(r.message||'Ошибка','err');
+    });
+}
+function saveWhitelist(){act('set_whitelist','ips='+encodeURIComponent(document.getElementById('sec-whitelist').value))}
+function saveTelegram(){
+    var en=document.getElementById('tg-en').checked?'1':'0';
+    act('set_telegram','bot_token='+encodeURIComponent(document.getElementById('tg-token').value)+'&chat_id='+encodeURIComponent(document.getElementById('tg-chat').value)+'&enabled='+en);
+}
+function testTelegram(){act('telegram_test','')}
 
 function checkUpdate(){
     var x=new XMLHttpRequest();x.open('GET',API+'?action=check_update',true);x.timeout=10000;

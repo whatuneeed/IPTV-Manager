@@ -1,7 +1,8 @@
 #!/bin/sh
 # ==========================================
-# IPTV Manager v3.21 — Installer / Updater / Uninstaller
+# IPTV Manager v3.22 — Installer / Updater / Uninstaller
 # Usage: wget -q -O - https://raw.githubusercontent.com/whatuneeed/IPTV-Manager/main/install.sh | sh
+# Non-interactive: sh install.sh --non-interactive [--update|--uninstall]
 # ==========================================
 
 GREEN="\033[1;32m"; RED="\033[1;31m"; CYAN="\033[1;36m"; YELLOW="\033[1;33m"; NC="\033[0m"
@@ -17,10 +18,20 @@ RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 TMP_DIR="/tmp/iptv-install-$$"
 IPTV_DIR="/etc/iptv"
 BACKUP_DIR="/tmp/iptv-backup-$$"
+NONINTERACTIVE=0
+FORCE_ACTION=""
+
+for arg in "$@"; do
+    case "$arg" in
+        --non-interactive|--yes|-y) NONINTERACTIVE=1 ;;
+        --update) FORCE_ACTION="update" ;;
+        --uninstall) FORCE_ACTION="uninstall" ;;
+        --install) FORCE_ACTION="install" ;;
+    esac
+done
 
 cleanup() {
     rm -rf "$TMP_DIR" "$BACKUP_DIR"
-    rm -f /tmp/iptv-*.tmp /tmp/iptv-*.tar.gz /tmp/iptv-*.*
 }
 
 dl() {
@@ -29,11 +40,7 @@ dl() {
     wget -q --timeout=15 --no-check-certificate -O "$dst" "${RAW}/${src}" 2>/dev/null && [ -s "$dst" ]
 }
 
-# ============================
-# Check if installed
-# ============================
 is_installed() {
-    # Check new modular path OR old monolith path
     [ -f /usr/share/iptv-manager/IPTV-Manager.sh ] || \
     [ -f /etc/iptv/IPTV-Manager.sh ] || \
     [ -f /etc/init.d/iptv-manager ]
@@ -41,26 +48,30 @@ is_installed() {
 
 get_status() {
     if is_installed; then
-        local ch=0
+        local ch=0 port=8082
+        [ -f "$IPTV_DIR/defaults.conf" ] && . "$IPTV_DIR/defaults.conf"
+        port="${IPTV_PORT:-8082}"
         [ -f "$IPTV_DIR/playlist.m3u" ] && ch=$(grep -c "^#EXTINF" "$IPTV_DIR/playlist.m3u" 2>/dev/null)
         [ -z "$ch" ] && ch=0
         local srv="❌ Остановлен"
-        pgrep -f "uhttpd.*8082" >/dev/null 2>&1 && srv="✅ Запущен"
-        echo "$ch|$srv"
+        pgrep -f "uhttpd.*${port}" >/dev/null 2>&1 && srv="✅ Запущен"
+        echo "$ch|$srv|$port"
     else
-        echo "0|not_installed"
+        echo "0|not_installed|8082"
     fi
 }
 
-# ============================
-# Download all files
-# ============================
 download_files() {
     echo_step "Загрузка файлов"
     mkdir -p "$TMP_DIR"
 
     local FILES="
 luci-app-iptv-manager/root/usr/share/iptv-manager/IPTV-Manager.sh:usr/share/iptv-manager/IPTV-Manager.sh
+luci-app-iptv-manager/root/usr/share/iptv-manager/scheduler-daemon.sh:usr/share/iptv-manager/scheduler-daemon.sh
+luci-app-iptv-manager/root/usr/share/iptv-manager/defaults.conf:usr/share/iptv-manager/defaults.conf
+luci-app-iptv-manager/root/usr/share/iptv-manager/player.html:usr/share/iptv-manager/player.html
+luci-app-iptv-manager/root/usr/share/iptv-manager/admin.html:usr/share/iptv-manager/admin.html
+luci-app-iptv-manager/root/usr/share/iptv-manager/vendor/hls.min.js:usr/share/iptv-manager/vendor/hls.min.js
 luci-app-iptv-manager/root/usr/share/iptv-manager/lib/core.sh:usr/share/iptv-manager/lib/core.sh
 luci-app-iptv-manager/root/usr/share/iptv-manager/lib/logger.sh:usr/share/iptv-manager/lib/logger.sh
 luci-app-iptv-manager/root/usr/share/iptv-manager/lib/playlist.sh:usr/share/iptv-manager/lib/playlist.sh
@@ -73,7 +84,6 @@ luci-app-iptv-manager/root/usr/share/iptv-manager/lib/telegram.sh:usr/share/iptv
 luci-app-iptv-manager/root/usr/share/iptv-manager/lib/catchup.sh:usr/share/iptv-manager/lib/catchup.sh
 luci-app-iptv-manager/root/etc/init.d/iptv-manager:etc/init.d/iptv-manager
 luci-app-iptv-manager/root/etc/uci-defaults/99-luci-iptv-manager:etc/uci-defaults/99-luci-iptv-manager
-luci-app-iptv-manager/root/etc/config/iptv_uhttpd:etc/config/iptv_uhttpd
 luci-app-iptv-manager/root/usr/share/luci/menu.d/luci-app-iptv-manager.json:usr/share/luci/menu.d/luci-app-iptv-manager.json
 luci-app-iptv-manager/root/usr/share/rpcd/acl.d/luci-app-iptv-manager.json:usr/share/rpcd/acl.d/luci-app-iptv-manager.json
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/admin.html:www/luci-static/resources/view/iptv-manager/admin.html
@@ -84,11 +94,13 @@ luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/player.js:w
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/server.js:www/luci-static/resources/view/iptv-manager/server.js
 player.html:etc/iptv/player.html
 "
+
     local ok=0 fail=0
-    echo "$FILES" | while IFS= read -r line; do
+    for line in $FILES; do
         [ -z "$line" ] && continue
-        local src=$(echo "$line" | cut -d: -f1)
-        local dst=$(echo "$line" | cut -d: -f2)
+        local src dst
+        src=$(echo "$line" | cut -d: -f1)
+        dst=$(echo "$line" | cut -d: -f2)
         if dl "$src" "$TMP_DIR/$dst"; then
             ok=$((ok + 1))
         else
@@ -97,98 +109,84 @@ player.html:etc/iptv/player.html
         fi
     done
 
-    # Re-count files
-    ok=0; fail=0
-    for line in $FILES; do
-        [ -z "$line" ] && continue
-        local dst=$(echo "$line" | cut -d: -f2)
-        if [ -f "$TMP_DIR/$dst" ] && [ -s "$TMP_DIR/$dst" ]; then
-            ok=$((ok + 1))
-        else
-            fail=$((fail + 1))
-        fi
-    done
-
     echo_success "Загружено: $ok файлов (ошибок: $fail)"
-    [ "$ok" -lt 10 ] && return 1
+    [ "$ok" -lt 12 ] && return 1
     return 0
 }
 
-# ============================
-# Install files
-# ============================
 install_files() {
     echo_step "Установка"
 
-    # Modules
-    cp "$TMP_DIR/usr/share/iptv-manager/IPTV-Manager.sh" /usr/share/iptv-manager/IPTV-Manager.sh 2>/dev/null && {
-        mkdir -p /usr/share/iptv-manager/lib
-        for f in core.sh logger.sh playlist.sh epg.sh server.sh scheduler.sh security.sh cgi.sh telegram.sh catchup.sh; do
-            cp "$TMP_DIR/usr/share/iptv-manager/lib/$f" /usr/share/iptv-manager/lib/$f 2>/dev/null
-            chmod 644 /usr/share/iptv-manager/lib/$f
-        done
-        chmod 755 /usr/share/iptv-manager/IPTV-Manager.sh
-        echo_success "Модули: /usr/share/iptv-manager/"
+    mkdir -p /usr/share/iptv-manager/lib /usr/share/iptv-manager/vendor "$IPTV_DIR"
+
+    cp "$TMP_DIR/usr/share/iptv-manager/IPTV-Manager.sh" /usr/share/iptv-manager/IPTV-Manager.sh
+    chmod 755 /usr/share/iptv-manager/IPTV-Manager.sh
+    [ -f "$TMP_DIR/usr/share/iptv-manager/scheduler-daemon.sh" ] && {
+        cp "$TMP_DIR/usr/share/iptv-manager/scheduler-daemon.sh" /usr/share/iptv-manager/scheduler-daemon.sh
+        chmod 755 /usr/share/iptv-manager/scheduler-daemon.sh
     }
+    [ -f "$TMP_DIR/usr/share/iptv-manager/defaults.conf" ] && \
+        cp "$TMP_DIR/usr/share/iptv-manager/defaults.conf" /usr/share/iptv-manager/defaults.conf
 
-    # Config dir
-    mkdir -p "$IPTV_DIR"
+    for f in core.sh logger.sh playlist.sh epg.sh server.sh scheduler.sh security.sh cgi.sh telegram.sh catchup.sh; do
+        [ -f "$TMP_DIR/usr/share/iptv-manager/lib/$f" ] && {
+            cp "$TMP_DIR/usr/share/iptv-manager/lib/$f" /usr/share/iptv-manager/lib/$f
+            chmod 644 /usr/share/iptv-manager/lib/$f
+        }
+    done
+    echo_success "Модули: /usr/share/iptv-manager/"
 
-    # Init script
+    for f in player.html admin.html; do
+        [ -f "$TMP_DIR/usr/share/iptv-manager/$f" ] && \
+            cp "$TMP_DIR/usr/share/iptv-manager/$f" /usr/share/iptv-manager/$f
+    done
+    [ -f "$TMP_DIR/usr/share/iptv-manager/vendor/hls.min.js" ] && \
+        cp "$TMP_DIR/usr/share/iptv-manager/vendor/hls.min.js" /usr/share/iptv-manager/vendor/hls.min.js
+
     [ -f "$TMP_DIR/etc/init.d/iptv-manager" ] && {
         cp "$TMP_DIR/etc/init.d/iptv-manager" /etc/init.d/iptv-manager
         chmod 755 /etc/init.d/iptv-manager
         echo_success "Init-скрипт"
     }
 
-    # UCI defaults
     [ -f "$TMP_DIR/etc/uci-defaults/99-luci-iptv-manager" ] && {
         cp "$TMP_DIR/etc/uci-defaults/99-luci-iptv-manager" /etc/uci-defaults/99-luci-iptv-manager
         chmod 755 /etc/uci-defaults/99-luci-iptv-manager
     }
 
-    # uhttpd config
-    [ -f "$TMP_DIR/etc/config/iptv_uhttpd" ] && {
-        cp "$TMP_DIR/etc/config/iptv_uhttpd" /etc/config/iptv_uhttpd
-    }
-
-    # LuCI menu
     [ -f "$TMP_DIR/usr/share/luci/menu.d/luci-app-iptv-manager.json" ] && {
         mkdir -p /usr/share/luci/menu.d
         cp "$TMP_DIR/usr/share/luci/menu.d/luci-app-iptv-manager.json" /usr/share/luci/menu.d/luci-app-iptv-manager.json
     }
-
-    # LuCI ACL
     [ -f "$TMP_DIR/usr/share/rpcd/acl.d/luci-app-iptv-manager.json" ] && {
         mkdir -p /usr/share/rpcd/acl.d
         cp "$TMP_DIR/usr/share/rpcd/acl.d/luci-app-iptv-manager.json" /usr/share/rpcd/acl.d/luci-app-iptv-manager.json
         chmod 644 /usr/share/rpcd/acl.d/luci-app-iptv-manager.json
     }
 
-    # LuCI views
     mkdir -p /www/luci-static/resources/view/iptv-manager
     for f in admin.html srv.cgi srv.html iptv.js player.js server.js; do
-        [ -f "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" ] && {
+        [ -f "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" ] && \
             cp "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" /www/luci-static/resources/view/iptv-manager/$f
-        }
     done
     chmod 755 /www/luci-static/resources/view/iptv-manager/srv.cgi 2>/dev/null
     echo_success "LuCI views"
 
-    # player.html
-    [ -f "$TMP_DIR/etc/iptv/player.html" ] && cp "$TMP_DIR/etc/iptv/player.html" "$IPTV_DIR/player.html" 2>/dev/null
+    [ -f "$TMP_DIR/etc/iptv/player.html" ] && cp "$TMP_DIR/etc/iptv/player.html" "$IPTV_DIR/player.html"
+    [ -f /usr/share/iptv-manager/player.html ] && cp /usr/share/iptv-manager/player.html "$IPTV_DIR/player.html"
+    [ -f /usr/share/iptv-manager/admin.html ] && cp /usr/share/iptv-manager/admin.html "$IPTV_DIR/admin.html"
 
-    # CLI symlink
+    # Remove legacy monolith / stray watchdog
+    rm -f /etc/iptv/IPTV-Manager.sh /usr/bin/iptv-watchdog.sh
+    sed -i '/iptv-watchdog/d' /etc/rc.local 2>/dev/null || true
+
     ln -sf /usr/share/iptv-manager/IPTV-Manager.sh /usr/bin/iptv 2>/dev/null
     echo_success "CLI: /usr/bin/iptv"
 }
 
-# ============================
-# Backup configs
-# ============================
 backup_configs() {
     mkdir -p "$BACKUP_DIR"
-    for f in iptv.conf epg.conf schedule.conf security.conf favorites.json provider.conf playlist.m3u; do
+    for f in iptv.conf epg.conf schedule.conf security.conf favorites.json provider.conf playlist.m3u telegram.conf ip_whitelist.txt defaults.conf; do
         [ -f "$IPTV_DIR/$f" ] && cp "$IPTV_DIR/$f" "$BACKUP_DIR/$f"
     done
     echo_success "Конфиги сохранены"
@@ -199,58 +197,47 @@ restore_configs() {
         for f in "$BACKUP_DIR"/*; do
             [ -f "$f" ] && cp "$f" "$IPTV_DIR/"
         done
+        chmod 600 "$IPTV_DIR/security.conf" "$IPTV_DIR/telegram.conf" 2>/dev/null || true
         echo_success "Конфиги восстановлены"
     fi
 }
 
-# ============================
-# Generate CGI and start server
-# ============================
 generate_and_start() {
     echo_step "Запуск сервера"
-
-    # Create empty playlist if missing
     [ -f "$IPTV_DIR/playlist.m3u" ] || echo "#EXTM3U" > "$IPTV_DIR/playlist.m3u"
-
-    # Generate CGI
-    mkdir -p /www/iptv /www/iptv/cgi-bin
+    mkdir -p /www/iptv /www/iptv/cgi-bin /www/cgi-bin
     cp "$IPTV_DIR/playlist.m3u" /www/iptv/playlist.m3u 2>/dev/null
-    . /usr/share/iptv-manager/IPTV-Manager.sh --server 2>/dev/null || true
+
+    sh /usr/share/iptv-manager/IPTV-Manager.sh --server >/dev/null 2>&1 || true
     echo_success "CGI сгенерированы"
 
-    # Enable init
     /etc/init.d/iptv-manager enable 2>/dev/null
-
-    # Run uci-defaults
     [ -f /etc/uci-defaults/99-luci-iptv-manager ] && /etc/uci-defaults/99-luci-iptv-manager 2>/dev/null
-
-    # Restart rpcd
     /etc/init.d/rpcd restart 2>/dev/null
-
-    # Start server
-    /etc/init.d/iptv-manager start 2>/dev/null
+    /etc/init.d/iptv-manager restart 2>/dev/null || /etc/init.d/iptv-manager start 2>/dev/null
     sleep 3
 
-    local LAN_IP
+    local LAN_IP port=8082
     LAN_IP=$(uci get network.lan.ipaddr 2>/dev/null | cut -d/ -f1)
     [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
+    [ -f "$IPTV_DIR/defaults.conf" ] && . "$IPTV_DIR/defaults.conf"
+    port="${IPTV_PORT:-8082}"
 
-    if wget -q --timeout=3 -O /dev/null "http://127.0.0.1:8082/" 2>/dev/null; then
-        echo_success "Сервер запущен: http://$LAN_IP:8082"
+    if wget -q --timeout=3 -O /dev/null "http://127.0.0.1:${port}/" 2>/dev/null; then
+        echo_success "Сервер запущен: http://$LAN_IP:$port"
     else
         echo_info "Сервер не запустился сразу. Через 10 сек:"
         echo_info "  /etc/init.d/iptv-manager start"
     fi
 }
 
-# ============================
-# FULL UNINSTALL
-# ============================
 full_uninstall() {
     echo_step "Полное удаление IPTV Manager"
-    echo -ne "${YELLOW}Удалить IPTV Manager полностью? (y/N): ${NC}"
-    read ans </dev/tty
-    case "$ans" in y|Y) ;; *) echo_info "Отмена"; return ;; esac
+    if [ "$NONINTERACTIVE" -ne 1 ]; then
+        echo -ne "${YELLOW}Удалить IPTV Manager полностью? (y/N): ${NC}"
+        read ans </dev/tty 2>/dev/null || ans="n"
+        case "$ans" in y|Y) ;; *) echo_info "Отмена"; return ;; esac
+    fi
 
     echo_info "Остановка сервисов..."
     /etc/init.d/iptv-manager stop 2>/dev/null
@@ -271,100 +258,99 @@ full_uninstall() {
     rm -f /etc/uci-defaults/99-luci-iptv-manager
     rm -f /etc/config/iptv_uhttpd
     rm -f /var/run/iptv-httpd.pid /var/run/iptv-scheduler.pid
-    rm -f /tmp/iptv-*.tmp /tmp/iptv-*.tar.gz /tmp/iptv-*.*
-    rm -f /tmp/epg-dl.tmp /tmp/rf_tmp /tmp/iptv-blocked-*
     rm -f /usr/bin/iptv-watchdog.sh /usr/bin/iptv
-    rm -f /usr/lib/lua/luci/controller/iptv-manager* 2>/dev/null
-    rm -f /usr/lib/lua/luci/model/cbi/iptv-manager* 2>/dev/null
-    rm -f /usr/lib/lua/luci/view/iptv-manager* 2>/dev/null
-
+    sed -i '/iptv-watchdog/d' /etc/rc.local 2>/dev/null || true
     /etc/init.d/rpcd restart 2>/dev/null
-
     echo_success "IPTV Manager полностью удалён"
 }
 
-# ============================
-# MAIN
-# ============================
+do_install() {
+    echo_info "Установка IPTV Manager..."
+    download_files || { cleanup; exit 1; }
+    install_files
+    cleanup
+    generate_and_start
+    local LAN_IP
+    LAN_IP=$(uci get network.lan.ipaddr 2>/dev/null | cut -d/ -f1)
+    [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
+    echo ""
+    echo -e "${GREEN}══════════════════════════════════════════${NC}"
+    echo -e "  ${GREEN}IPTV Manager v3.22 установлен!${NC}"
+    echo -e "${GREEN}══════════════════════════════════════════${NC}"
+    echo -e "  Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
+    echo -e "  Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
+    echo -e "  CLI: ${CYAN}iptv${NC}"
+}
+
+do_update() {
+    echo_info "Обновление IPTV Manager..."
+    backup_configs
+    download_files || { cleanup; exit 1; }
+    install_files
+    restore_configs
+    cleanup
+    generate_and_start
+    echo_success "Обновление завершено!"
+}
 
 LAN_IP=$(uci get network.lan.ipaddr 2>/dev/null | cut -d/ -f1)
 [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
 
-# ============================
-# Interactive vs Automatic mode
-# ============================
-# Always show menu and read from /dev/tty (works both in terminal and via wget pipe)
+# Non-interactive path
+if [ -n "$FORCE_ACTION" ]; then
+    case "$FORCE_ACTION" in
+        install) do_install; exit 0 ;;
+        update) do_update; exit 0 ;;
+        uninstall) NONINTERACTIVE=1; full_uninstall; cleanup; exit 0 ;;
+    esac
+fi
+
+if [ "$NONINTERACTIVE" -eq 1 ]; then
+    if is_installed; then do_update; else do_install; fi
+    exit 0
+fi
+
 read_choice() {
     echo -ne "${YELLOW}> ${NC}"
-    read choice </dev/tty 2>/dev/null || {
-        # Fallback if /dev/tty not available — auto-install
-        choice="1"
-    }
+    if ! read choice </dev/tty 2>/dev/null; then
+        echo_error "Нет TTY. Используйте: sh install.sh --non-interactive"
+        cleanup
+        exit 1
+    fi
 }
 
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
-echo -e "     ${GREEN}IPTV Manager v3.21${NC}"
+echo -e "     ${GREEN}IPTV Manager v3.22${NC}"
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
 
 if is_installed; then
     STATUS=$(get_status)
     CH=$(echo "$STATUS" | cut -d'|' -f1)
     SRV=$(echo "$STATUS" | cut -d'|' -f2)
+    PORT=$(echo "$STATUS" | cut -d'|' -f3)
     echo ""
-    echo -e "  📺 Каналов: ${CYAN}$CH${NC}"
-    echo -e "  🖥 Сервер: $SRV"
-    echo -e "  🌐 http://$LAN_IP:8082"
+    echo -e "  Каналов: ${CYAN}$CH${NC}"
+    echo -e "  Сервер: $SRV"
+    echo -e "  http://$LAN_IP:$PORT"
     echo ""
-    echo -e "  ${CYAN}1) Обновить${NC} (сохранит настройки и плейлист)"
+    echo -e "  ${CYAN}1) Обновить${NC}"
     echo -e "  ${CYAN}2) Полностью удалить${NC}"
-    echo ""
     echo -e "  ${CYAN}0) Выход${NC}"
     echo ""
     read_choice
     case "$choice" in
-        1)
-            echo_info "Обновление IPTV Manager..."
-            backup_configs
-            download_files || { cleanup; exit 1; }
-            install_files
-            restore_configs
-            cleanup
-            generate_and_start
-            echo ""
-            echo_success "Обновление завершено!"
-            ;;
-        2)
-            full_uninstall
-            cleanup
-            ;;
+        1) do_update ;;
+        2) full_uninstall; cleanup ;;
         *) echo_info "Отмена"; cleanup; exit 0 ;;
     esac
 else
     echo ""
     echo -e "  ${CYAN}1) Установить${NC}"
-    echo ""
     echo -e "  ${CYAN}0) Выход${NC}"
     echo ""
     read_choice
     case "$choice" in
-        1)
-            echo_info "Установка IPTV Manager..."
-            download_files || { cleanup; exit 1; }
-            install_files
-            cleanup
-            generate_and_start
-            echo ""
-            echo -e "${GREEN}══════════════════════════════════════════${NC}"
-            echo -e "  ${GREEN}IPTV Manager v3.21 установлен!${NC}"
-            echo -e "${GREEN}══════════════════════════════════════════${NC}"
-            echo ""
-            echo -e "  🌐 Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
-            echo -e "  📺 Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
-            echo -e "  📡 LuCI: ${CYAN}Services → IPTV Manager${NC}"
-            echo ""
-            echo -e "  CLI: ${CYAN}iptv${NC}"
-            echo ""
-            ;;
+        1) do_install ;;
         *) echo_info "Отмена"; cleanup; exit 0 ;;
     esac
 fi

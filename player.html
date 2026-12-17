@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>IPTV Player</title>
-<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script src="/vendor/hls.min.js"></script>
+<script>window.Hls||document.write('<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"><\/script>')</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#f0f2f5;--panel:#fff;--border:#e0e0e0;--text:#1a1a2e;--text2:#666;--text3:#888;--accent:#1a73e8;--accent2:#1557b0;--hover:#f0f0f0;--active:#e8f0fe;--green:#1e8e3e;--red:#d93025}
@@ -593,8 +594,13 @@ function openEpgGrid(){
             if(p.startTs<=now&&p.endTs>now)cls='now';
             else if(p.endTs<=now)cls='past';
             h+='<div class="epg-prog '+cls+'"';
-            if(cls==='now'&&channels[curIdx]&&channels[curIdx].i===chId){
-                h+=' onclick="playCatchupFromEpg(\''+esc(chId)+'\','+Math.floor(p.startTs)+','+Math.floor(p.endTs)+')"';
+            var canCatchup=false;
+            for(var ci=0;ci<channels.length;ci++){
+                if(channels[ci].i===chId&&channels[ci].catchup){canCatchup=true;break}
+            }
+            if(canCatchup&&(cls==='now'||cls==='past')){
+                var cid=p.catchupId?String(p.catchupId).replace(/'/g,''):'';
+                h+=' onclick="playCatchupFromEpg(\''+esc(chId)+'\','+Math.floor(p.startTs)+','+Math.floor(p.endTs)+',\''+cid+'\')"';
             }
             h+='><div class="epg-prog-time">'+timeStr+'</div><div class="epg-prog-title">'+esc(p.title)+'</div></div>';
         }
@@ -608,13 +614,13 @@ function closeEpgGrid(){
     document.getElementById('epg-grid').classList.remove('show');
 }
 
-function playCatchupFromEpg(chId,startTs,endTs){
+function playCatchupFromEpg(chId,startTs,endTs,catchupId){
     var idx=-1;
     for(var i=0;i<channels.length;i++){
         if(channels[i].i===chId){idx=i;break}
     }
     if(idx<0)return;
-    var ch=channels[idx];
+    if(!channels[idx].catchup){alert('Канал без архива');return}
     var x=new XMLHttpRequest();
     x.open('POST',window.location.origin+'/cgi-bin/admin.cgi',true);
     x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
@@ -631,6 +637,7 @@ function playCatchupFromEpg(chId,startTs,endTs){
     };
     x.onerror=function(){alert('Ошибка сети')};
     var params='action=get_catchup_url&channel_idx='+idx+'&start_ts='+startTs+'&end_ts='+endTs;
+    if(catchupId)params+='&catchup_id='+encodeURIComponent(catchupId);
     x.send(params);
 }
 
@@ -764,7 +771,7 @@ function toggleRemote(){
     }
 }
 
-function remoteAction(action){
+function applyRemoteAction(action){
     switch(action){
         case 'up':
             if(curIdx>0)play(channels[curIdx-1].u,curIdx-1);
@@ -782,21 +789,22 @@ function remoteAction(action){
             vid.volume=Math.max(0,vid.volume-0.1);
             break;
     }
-    // Update remote display
     var ch=channels[curIdx];
-    document.getElementById('remote-ch-name').textContent=ch?ch.n:'—';
-    // Also send event for other tabs (cross-tab remote)
+    var el=document.getElementById('remote-ch-name');
+    if(el)el.textContent=ch?ch.n:'—';
+}
+
+function remoteAction(action){
+    applyRemoteAction(action);
     try{localStorage.setItem('iptv-remote-action',JSON.stringify({action:action,idx:curIdx,ts:Date.now()}))}catch(e){}
 }
 
-// Listen for remote actions from other tabs
+// Listen for remote actions from other tabs (do not re-broadcast)
 window.addEventListener('storage',function(e){
     if(e.key==='iptv-remote-action'){
         try{
             var data=JSON.parse(e.newValue);
-            if(data&&data.action){
-                remoteAction(data.action);
-            }
+            if(data&&data.action)applyRemoteAction(data.action);
         }catch(ex){}
     }
 });

@@ -1,14 +1,15 @@
 #!/bin/sh /etc/rc.common
 # ==========================================
 # IPTV Manager init script — procd format
-# Compatible with OpenWRT 25.x
+# Compatible with OpenWrt 21.x+
 # ==========================================
 
 START=99
 STOP=10
 USE_PROCD=1
 
-IPTV_MANAGER="/usr/share/iptv-manager/IPTV-Manager.sh"
+IPTV_MANAGER_HOME="/usr/share/iptv-manager"
+IPTV_MANAGER="$IPTV_MANAGER_HOME/IPTV-Manager.sh"
 IPTV_DIR="/etc/iptv"
 IPTV_PORT="8082"
 WWW_DIR="/www/iptv"
@@ -17,81 +18,73 @@ HTTPD_PID="/var/run/iptv-httpd.pid"
 
 # Read port from config if available
 [ -f "$IPTV_DIR/defaults.conf" ] && . "$IPTV_DIR/defaults.conf"
+[ -f "$IPTV_MANAGER_HOME/defaults.conf" ] && . "$IPTV_MANAGER_HOME/defaults.conf"
 IPTV_PORT="${IPTV_PORT:-8082}"
 
+_generate_assets() {
+    # Must be a subprocess — sourcing IPTV-Manager.sh calls exit
+    if [ -x "$IPTV_MANAGER" ] || [ -f "$IPTV_MANAGER" ]; then
+        sh "$IPTV_MANAGER" --server >/dev/null 2>&1 || true
+    fi
+}
+
 start_service() {
-    # Create playlist if missing (allow server to start even without config)
-    [ -f "$IPTV_DIR/playlist.m3u" ] || {
-        mkdir -p "$IPTV_DIR"
-        echo "#EXTM3U" > "$IPTV_DIR/playlist.m3u"
-    }
+    mkdir -p "$IPTV_DIR" "$WWW_DIR" "$CGI_DIR" /www/cgi-bin
 
-    # Prepare directories
-    mkdir -p "$WWW_DIR" "$CGI_DIR" /www/cgi-bin
-
-    # Copy playlist
+    [ -f "$IPTV_DIR/playlist.m3u" ] || echo "#EXTM3U" > "$IPTV_DIR/playlist.m3u"
     cp "$IPTV_DIR/playlist.m3u" "$WWW_DIR/playlist.m3u" 2>/dev/null || true
 
-    # Generate CGI scripts from modular script
-    if [ -f "$IPTV_MANAGER" ]; then
-        . "$IPTV_MANAGER" --server 2>/dev/null || true
-    fi
+    _generate_assets
 
-    # Kill any existing instance
+    # Symlink EPG convenience path
+    ln -sf "$CGI_DIR/epg.cgi" "$WWW_DIR/epg.xml" 2>/dev/null || true
+
+    # Clear stale pid / stray listeners before procd owns the port
     kill "$(cat "$HTTPD_PID" 2>/dev/null)" 2>/dev/null || true
-    kill "$(pgrep -f "uhttpd.*$IPTV_PORT")" 2>/dev/null || true
+    pids=$(pgrep -f "uhttpd.*${IPTV_PORT}" 2>/dev/null || true)
+    [ -n "$pids" ] && kill $pids 2>/dev/null || true
     sleep 1
 
-    # Start uhttpd via procd
-    procd_open_instance iptv-manager
+    procd_open_instance iptv-httpd
     procd_set_param command uhttpd \
         -f \
-        -p "0.0.0.0:$IPTV_PORT" \
+        -p "${IPTV_BIND_ADDR:-0.0.0.0}:$IPTV_PORT" \
         -h "$WWW_DIR" \
         -x "$CGI_DIR" \
         -i ".cgi=/bin/sh" \
         -R
-
     procd_set_param pidfile "$HTTPD_PID"
-    procd_set_param respawn 3600 5 0
+    procd_set_param respawn 3600 5 5
     procd_set_param stdout 1
     procd_set_param stderr 1
-    procd_set_param env IPTV_MANAGER_MODE=daemon
-
     procd_close_instance
 
-    # Record start time
+    # Scheduler as separate procd instance (survives reboot)
+    if [ -f "$IPTV_MANAGER_HOME/scheduler-daemon.sh" ]; then
+        chmod +x "$IPTV_MANAGER_HOME/scheduler-daemon.sh" 2>/dev/null || true
+        procd_open_instance iptv-scheduler
+        procd_set_param command /bin/sh "$IPTV_MANAGER_HOME/scheduler-daemon.sh"
+        procd_set_param respawn 3600 5 5
+        procd_set_param stdout 1
+        procd_set_param stderr 1
+        procd_close_instance
+    fi
+
+    date +%s > /tmp/iptv-start.ts 2>/dev/null || true
     date +%s > /tmp/iptv-started 2>/dev/null || true
 }
 
 stop_service() {
     kill "$(cat "$HTTPD_PID" 2>/dev/null)" 2>/dev/null || true
-    kill "$(pgrep -f "uhttpd.*$IPTV_PORT")" 2>/dev/null || true
-    rm -f "$HTTPD_PID"
-    rm -f /tmp/iptv-started
+    pids=$(pgrep -f "uhttpd.*${IPTV_PORT}" 2>/dev/null || true)
+    [ -n "$pids" ] && kill $pids 2>/dev/null || true
+    rm -f "$HTTPD_PID" /tmp/iptv-started
 }
 
-restart() {
-    stop
-    sleep 1
-    start
+reload_service() {
+    _generate_assets
 }
 
-reload() {
-    if [ -f "$IPTV_MANAGER" ]; then
-        . "$IPTV_MANAGER" --server 2>/dev/null || true
-    fi
-    stop
-    sleep 1
-    start
-}
-
-status() {
-    if [ -f "$HTTPD_PID" ] && kill -0 "$(cat "$HTTPD_PID" 2>/dev/null)" 2>/dev/null; then
-        echo "running"
-    elif pgrep -f "uhttpd.*$IPTV_PORT" >/dev/null 2>&1; then
-        echo "running"
-    else
-        echo "stopped"
-    fi
+service_triggers() {
+    procd_add_reload_trigger "iptv"
 }

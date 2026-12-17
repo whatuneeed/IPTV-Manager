@@ -43,8 +43,8 @@ return view.extend({
                 }
             };
             x.onerror = x.ontimeout = function() {
-                status_el.textContent = '○ Остановлен';
-                status_el.style.color = '#64748b';
+                status_el.textContent = '○ CGI недоступен / остановлен';
+                status_el.style.color = '#f59e0b';
                 btn.textContent = '▶ Запустить';
                 btn.style.background = '#22c55e';
             };

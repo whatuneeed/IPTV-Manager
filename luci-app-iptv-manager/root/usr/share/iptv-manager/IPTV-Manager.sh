@@ -6,6 +6,8 @@
 
 # Определяем базовую директорию
 IPTV_MANAGER_DIR="$(cd "$(dirname "$0")" && pwd)"
+IPTV_MANAGER_HOME="$IPTV_MANAGER_DIR"
+export IPTV_MANAGER_HOME
 
 # Загружаем модули
 for _mod in "$IPTV_MANAGER_DIR/lib/core.sh" \
@@ -31,27 +33,27 @@ unset _mod
 SELF="$0"
 if [ -f "$SELF" ]; then sed -i '1s/^\xef\xbb\xbf//;s/\r$//' "$SELF" 2>/dev/null; fi
 
-# Auto-update on startup
+# Auto-update on startup (full tree via install.sh)
 _auto_update() {
     local latest
-    latest=$(wget -q --timeout=10 --no-check-certificate -O - "$RAW_URL/IPTV-Manager.sh" 2>/dev/null \
-        | head -10 | grep -o 'IPTV_MANAGER_VERSION="[^"]*"' | sed 's/IPTV_MANAGER_VERSION="//;s/"//')
+    latest=$(fetch_remote_version 2>/dev/null)
     if [ -n "$latest" ] && [ "$latest" != "$IPTV_MANAGER_VERSION" ]; then
         echo -e "${CYAN}Доступна версия v$latest (у вас v$IPTV_MANAGER_VERSION). Обновляю...${NC}"
         log_info "Auto-update: v$IPTV_MANAGER_VERSION -> v$latest"
-        local tmp="/tmp/IPTV-Manager-new.sh"
-        if wget -q --timeout=15 --no-check-certificate -O "$tmp" "$RAW_URL/IPTV-Manager.sh" 2>/dev/null && [ -s "$tmp" ]; then
-            cp "$tmp" "$IPTV_DIR/IPTV-Manager.sh"
-            chmod +x "$IPTV_DIR/IPTV-Manager.sh"
+        telegram_update_available "$IPTV_MANAGER_VERSION" "$latest" 2>/dev/null || true
+        local tmp="/tmp/iptv-install.sh"
+        if wget -q --timeout=30 --no-check-certificate -O "$tmp" "$RAW_URL/install.sh" 2>/dev/null && [ -s "$tmp" ]; then
+            sh "$tmp" --non-interactive --update
             rm -f "$tmp"
             log_info "Auto-update complete"
-            exec sh "$IPTV_DIR/IPTV-Manager.sh"
+            exec sh "$IPTV_MANAGER_HOME/IPTV-Manager.sh"
         else
-            log_error "Auto-update failed: could not download new version"
+            log_error "Auto-update failed: could not download installer"
         fi
     fi
 }
-_auto_update
+# Skip auto-update when generating assets for init/procd
+case "$1" in --server|start|stop|status|restart) ;; *) _auto_update ;; esac
 
 # Инициализация
 core_init
@@ -164,34 +166,43 @@ SERVEREOF
 # ==========================================
 generate_srv_cgi() {
     mkdir -p /www/cgi-bin || { log_error "Failed to create /www/cgi-bin"; return 1; }
-    cat > /www/cgi-bin/srv.cgi << 'SRVEOF'
+    # Prefer packaged srv.cgi (auth + procd)
+    if [ -f /www/luci-static/resources/view/iptv-manager/srv.cgi ]; then
+        cp /www/luci-static/resources/view/iptv-manager/srv.cgi /www/cgi-bin/srv.cgi
+        chmod 755 /www/cgi-bin/srv.cgi
+    elif [ -f "$IPTV_MANAGER_HOME/../luci-static/resources/view/iptv-manager/srv.cgi" ]; then
+        cp "$IPTV_MANAGER_HOME/../luci-static/resources/view/iptv-manager/srv.cgi" /www/cgi-bin/srv.cgi
+        chmod 755 /www/cgi-bin/srv.cgi
+    else
+        cat > /www/cgi-bin/srv.cgi << 'SRVEOF'
 #!/bin/sh
-PID=/var/run/iptv-httpd.pid
-HDR() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
+# Fallback — prefer packaged htdocs/srv.cgi
+SEC=/etc/iptv/security.conf
 JSON() { printf 'Content-Type: application/json\r\n\r\n'; }
+HDR() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
+auth_ok() {
+    [ -f "$SEC" ] || return 0
+    . "$SEC" 2>/dev/null
+    [ -z "$API_TOKEN" ] && [ -z "$ADMIN_USER" ] && return 0
+    [ -n "$API_TOKEN" ] && [ "${HTTP_X_API_TOKEN:-}" = "$API_TOKEN" ] && return 0
+    [ -n "$ADMIN_USER" ] && [ -n "${HTTP_AUTHORIZATION:-}" ] && return 0
+    return 1
+}
 ACT=$(echo "$QUERY_STRING" | sed -n 's/.*action=\([^&]*\).*/\1/p')
-case "$ACTION$ACT" in
-    *start*)
+case "$ACT" in
+    start|stop)
         JSON
-        kill "$(pgrep -f "uhttpd.*8082")" 2>/dev/null || true
-        sleep 1
-        mkdir -p /www/iptv /www/iptv/cgi-bin
-        [ -f /etc/iptv/playlist.m3u ] && cp /etc/iptv/playlist.m3u /www/iptv/playlist.m3u 2>/dev/null || true
-        [ -f /etc/iptv/epg.xml ] && cp /etc/iptv/epg.xml /www/iptv/epg.xml 2>/dev/null || true
-        uhttpd -p 0.0.0.0:8082 -h /www/iptv -x /www/iptv/cgi-bin -i ".cgi=/bin/sh" </dev/null >/dev/null 2>&1 &
+        auth_ok || { printf '{"ok":false,"error":"unauthorized"}'; exit 0; }
+        if [ "$ACT" = "start" ]; then
+            /etc/init.d/iptv-manager restart >/dev/null 2>&1 &
+        else
+            /etc/init.d/iptv-manager stop >/dev/null 2>&1 &
+        fi
         printf '{"ok":true}'
         ;;
-    *stop*)
+    status)
         JSON
-        kill "$(pgrep -f "uhttpd.*8082")" 2>/dev/null || true
-        rm -f "$PID" 2>/dev/null || true
-        printf '{"ok":true}'
-        ;;
-    *status*)
-        JSON
-        if [ -f "$PID" ] && kill -0 "$(cat "$PID" 2>/dev/null)" 2>/dev/null; then
-            printf '{"ok":true,"running":true}'
-        elif wget -q -O /dev/null --timeout=2 http://127.0.0.1:8082/ 2>/dev/null; then
+        if /etc/init.d/iptv-manager status 2>/dev/null | grep -q running; then
             printf '{"ok":true,"running":true}'
         else
             printf '{"ok":true,"running":false}'
@@ -199,15 +210,12 @@ case "$ACTION$ACT" in
         ;;
     *)
         HDR
-        if [ -f /www/luci-static/resources/view/iptv-manager/srv.html ]; then
-            cat /www/luci-static/resources/view/iptv-manager/srv.html
-        else
-            echo "<h3>srv.html not found, please install LuCI plugin</h3>"
-        fi
+        [ -f /www/luci-static/resources/view/iptv-manager/srv.html ] && cat /www/luci-static/resources/view/iptv-manager/srv.html || echo "<h3>srv.html missing</h3>"
         ;;
 esac
 SRVEOF
-    chmod +x /www/cgi-bin/srv.cgi
+        chmod 755 /www/cgi-bin/srv.cgi
+    fi
     if [ -f /www/luci-static/resources/view/iptv-manager/srv.html ]; then
         cp /www/luci-static/resources/view/iptv-manager/srv.html /www/cgi-bin/srv.html || true
     fi
@@ -222,15 +230,19 @@ generate_cgi() {
 }
 
 generate_player() {
-    # Копируем player.html если есть
-    if [ -f "$IPTV_MANAGER_DIR/../player.html" ]; then
-        cp "$IPTV_MANAGER_DIR/../player.html" /www/iptv/player.html 2>/dev/null || true
-    elif [ -f "/etc/iptv/player.html" ]; then
+    mkdir -p /www/iptv/vendor
+    if [ -f "$IPTV_MANAGER_HOME/player.html" ]; then
+        cp "$IPTV_MANAGER_HOME/player.html" /www/iptv/player.html 2>/dev/null || true
+    elif [ -f /etc/iptv/player.html ]; then
         cp /etc/iptv/player.html /www/iptv/player.html 2>/dev/null || true
     fi
-    # Копируем admin.html
-    if [ -f "$IPTV_MANAGER_DIR/../luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/admin.html" ]; then
-        cp "$IPTV_MANAGER_DIR/../luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/admin.html" /www/iptv/admin.html 2>/dev/null || true
+    if [ -f "$IPTV_MANAGER_HOME/admin.html" ]; then
+        cp "$IPTV_MANAGER_HOME/admin.html" /www/iptv/admin.html 2>/dev/null || true
+    elif [ -f /www/luci-static/resources/view/iptv-manager/admin.html ]; then
+        cp /www/luci-static/resources/view/iptv-manager/admin.html /www/iptv/admin.html 2>/dev/null || true
+    fi
+    if [ -f "$IPTV_MANAGER_HOME/vendor/hls.min.js" ]; then
+        cp "$IPTV_MANAGER_HOME/vendor/hls.min.js" /www/iptv/vendor/hls.min.js 2>/dev/null || true
     fi
 }
 
@@ -293,7 +305,7 @@ show_menu() {
     echo -e "${YELLOW}── 💡 Главное меню ────────────────────────${NC}"
     echo -e "  📌 ${CYAN}Админка:${NC}  http://$LAN_IP:$IPTV_PORT/cgi-bin/admin.cgi"
     echo -e "  📌 ${CYAN}Плейлист:${NC} http://$LAN_IP:$IPTV_PORT/playlist.m3u"
-    echo -e "  📌 ${CYAN}EPG:${NC}      http://$LAN_IP:$IPTV_PORT/epg.xml"
+    echo -e "  📌 ${CYAN}EPG:${NC}      http://$LAN_IP:$IPTV_PORT/epg.xml  (cgi)"
     echo ""
     echo -e "  ${CYAN}1)${NC} ${GREEN}📡  Плейлист${NC}"
     echo -e "  ${CYAN}2)${NC} ${GREEN}📺  Телепрограмма${NC}"
@@ -376,38 +388,44 @@ menu_server() {
 
 menu_schedule() {
     print_header; load_sched
+    local pl_iv="$PLAYLIST_INTERVAL" ep_iv="$EPG_INTERVAL" pl_lu="$PLAYLIST_LAST_UPDATE" ep_lu="$EPG_LAST_UPDATE"
     echo -e "${YELLOW}── ⏰ Расписание ───────────────────────${NC}"
-    echo -e "  Плейлист: ${CYAN}$(int_text $PLAYLIST_INTERVAL)${NC}  EPG: ${CYAN}$(int_text $EPG_INTERVAL)${NC}"
+    echo -e "  Плейлист: ${CYAN}$(int_text $pl_iv)${NC}  EPG: ${CYAN}$(int_text $ep_iv)${NC}"
     echo ""
+    echo -e "${CYAN}── Плейлист ──${NC}"
     echo -e "${CYAN} 1) Каждый час${NC}"
     echo -e "${CYAN} 2) Каждые 6ч${NC}"
     echo -e "${CYAN} 3) Каждые 12ч${NC}"
     echo -e "${CYAN} 4) Раз в сутки${NC}"
     echo -e "${CYAN} 5) Выкл${NC}"
+    echo -e "${CYAN}── EPG ──${NC}"
+    echo -e "${CYAN} 6) Каждый час${NC}"
+    echo -e "${CYAN} 7) Каждые 6ч${NC}"
+    echo -e "${CYAN} 8) Выкл EPG${NC}"
     echo -e "${CYAN} 9) Назад${NC}"
     echo ""
     echo -ne "${YELLOW}> ${NC}"; read c </dev/tty
     case "$c" in
-        1) PLAYLIST_INTERVAL=1;; 2) PLAYLIST_INTERVAL=6;; 3) PLAYLIST_INTERVAL=12;;
-        4) PLAYLIST_INTERVAL=24;; *) PLAYLIST_INTERVAL=0;;
+        1) pl_iv=1;; 2) pl_iv=6;; 3) pl_iv=12;; 4) pl_iv=24;; 5) pl_iv=0;;
+        6) ep_iv=1;; 7) ep_iv=6;; 8) ep_iv=0;;
+        9) return ;;
+        *) return ;;
     esac
-    load_sched
-    save_sched "$PLAYLIST_INTERVAL" "$EPG_INTERVAL" "$PLAYLIST_LAST_UPDATE" "$EPG_LAST_UPDATE"
-    if [ "$PLAYLIST_INTERVAL" -gt 0 ] 2>/dev/null || [ "$EPG_INTERVAL" -gt 0 ] 2>/dev/null; then
-        scheduler_start
-    else
-        scheduler_stop
-    fi
+    save_sched "$pl_iv" "$ep_iv" "$pl_lu" "$ep_lu"
+    scheduler_start
+    echo_success "Сохранено: плейлист $(int_text $pl_iv), EPG $(int_text $ep_iv)"
 }
 
 menu_security() {
     print_header; . "$SECURITY_FILE" 2>/dev/null
     echo -e "${YELLOW}── 🔒 Безопасность ──────────────────────${NC}"
     echo -e "  Пароль: ${CYAN}${ADMIN_USER:--}${NC}"
-    echo -e "  API токен: ${CYAN}${API_TOKEN:--}${NC}"
+    echo -e "  API токен: ${CYAN}${API_TOKEN:+установлен}${API_TOKEN:--}${NC}"
+    echo -e "  Whitelist: ${CYAN}$(wc -l < "$WHITELIST_FILE" 2>/dev/null | tr -d ' ')${NC} IP"
     echo ""
     echo -e "${CYAN} 1) Пароль${NC}"
     echo -e "${CYAN} 2) API токен${NC}"
+    echo -e "${CYAN} 3) IP whitelist (через пробел)${NC}"
     echo -e "${CYAN} 9) Назад${NC}"
     echo ""
     echo -ne "${YELLOW}> ${NC}"; read c </dev/tty
@@ -417,6 +435,8 @@ menu_security() {
            security_set_password "$u" "$p" ;;
         2) echo -ne "${YELLOW}Токен: ${NC}"; read t </dev/tty
            security_set_token "$t" ;;
+        3) echo -ne "${YELLOW}IP: ${NC}"; read ips </dev/tty
+           security_set_whitelist "$ips" ;;
     esac
 }
 
@@ -432,7 +452,19 @@ menu_backup() {
         1) BF="/tmp/iptv-backup-$(date +%Y%m%d%H%M%S).tar.gz"
            tar czf "$BF" -C /etc iptv 2>/dev/null && echo_success "Бэкап: $BF" ;;
         2) echo -ne "${YELLOW}Путь к архиву: ${NC}"; read f </dev/tty
-           [ -f "$f" ] && tar xzf "$f" -C / 2>/dev/null && echo_success "Восстановлено" ;;
+           if [ -f "$f" ]; then
+               mkdir -p /tmp/iptv-restore-$$
+               if tar xzf "$f" -C /tmp/iptv-restore-$$ 2>/dev/null && [ -d /tmp/iptv-restore-$$/iptv ]; then
+                   for _bf in iptv.conf epg.conf schedule.conf security.conf favorites.json provider.conf playlist.m3u telegram.conf ip_whitelist.txt; do
+                       [ -f "/tmp/iptv-restore-$$/iptv/$_bf" ] && cp "/tmp/iptv-restore-$$/iptv/$_bf" "$IPTV_DIR/"
+                   done
+                   chmod 600 "$SECURITY_FILE" "$IPTV_DIR/telegram.conf" 2>/dev/null || true
+                   echo_success "Восстановлено"
+               else
+                   echo_error "Ошибка архива"
+               fi
+               rm -rf /tmp/iptv-restore-$$
+           fi ;;
     esac
 }
 
@@ -442,7 +474,7 @@ menu_update() {
     echo -e "  Версия: ${CYAN}$IPTV_MANAGER_VERSION${NC}"
     echo ""
     local latest
-    latest=$(wget -q --timeout=10 --no-check-certificate -O - "$RAW_URL/IPTV-Manager.sh" 2>/dev/null | head -10 | grep -o 'IPTV_MANAGER_VERSION="[^"]*"' | sed 's/IPTV_MANAGER_VERSION="//;s/"//')
+    latest=$(fetch_remote_version 2>/dev/null)
     echo -e "  Доступна: ${CYAN}${latest:--}${NC}"
     echo ""
     echo -e "${CYAN} 1) Обновить${NC}"
@@ -453,7 +485,14 @@ menu_update() {
     case "$c" in
         1) _auto_update ;;
         2) echo -ne "${YELLOW}Сбросить? (y/N): ${NC}"; read ans </dev/tty
-           case "$ans" in y|Y) rm -rf "$IPTV_DIR"/*; server_stop; exec sh "$0";;esac ;;
+           case "$ans" in y|Y)
+               server_stop
+               rm -f "$IPTV_DIR/iptv.conf" "$IPTV_DIR/epg.conf" "$IPTV_DIR/schedule.conf" \
+                     "$IPTV_DIR/security.conf" "$IPTV_DIR/favorites.json" "$IPTV_DIR/provider.conf" \
+                     "$IPTV_DIR/playlist.m3u" "$IPTV_DIR/telegram.conf"
+               exec sh "$IPTV_MANAGER_HOME/IPTV-Manager.sh"
+               ;;
+           esac ;;
     esac
 }
 
@@ -517,28 +556,45 @@ menu_uninstall() {
 # Express setup (первый запуск)
 # ==========================================
 express_setup() {
-    echo_color "🚀 Экспресс-настройка IPTV Manager"
+    echo_color "Экспресс-настройка IPTV Manager"
     echo ""
-    echo -e "${YELLOW}[1/4] Загружаю плейлист 'TV'...${NC}"
     local default_pl="https://raw.githubusercontent.com/smolnp/IPTVru/refs/heads/gh-pages/IPTVru.m3u"
-    if playlist_download "$default_pl"; then
-        printf 'PLAYLIST_TYPE="url"\nPLAYLIST_URL="%s"\nPLAYLIST_SOURCE=""\nPLAYLIST_NAME="TV"\n' "$default_pl" > "$CONFIG_FILE"
-        echo_success "✓ Плейлист 'TV' загружен ($(get_ch) каналов)"
+    echo -e "${YELLOW}[1/5] URL плейлиста${NC}"
+    echo -e "  Enter = $default_pl"
+    echo -ne "${YELLOW}URL: ${NC}"; read pl_url </dev/tty
+    [ -z "$pl_url" ] && pl_url="$default_pl"
+    if playlist_download "$pl_url"; then
+        save_config "url" "$pl_url" ""
+        _cfg_write_kv "$CONFIG_FILE" PLAYLIST_TYPE "url" PLAYLIST_URL "$pl_url" PLAYLIST_SOURCE "" PLAYLIST_NAME "TV"
+        echo_success "Плейлист загружен ($(get_ch) каналов)"
     else
-        echo_error "✗ Не удалось скачать плейлист"
+        echo_error "Не удалось скачать плейлист"
     fi
 
-    echo -e "${YELLOW}[2/4] EPG: пропущено${NC}"
+    echo -e "${YELLOW}[2/5] EPG URL (Enter = пропустить)${NC}"
+    echo -ne "${YELLOW}EPG: ${NC}"; read epg_url </dev/tty
+    if [ -n "$epg_url" ]; then
+        epg_download "$epg_url" || echo_error "EPG не загружен"
+    else
+        echo_info "EPG пропущен"
+    fi
 
-    echo -e "${YELLOW}[3/4] Расписание: каждые 6ч...${NC}"
+    echo -e "${YELLOW}[3/5] Пароль админки (Enter = без пароля)${NC}"
+    echo -ne "${YELLOW}Логин: ${NC}"; read su </dev/tty
+    if [ -n "$su" ]; then
+        echo -ne "${YELLOW}Пароль: ${NC}"; stty -echo; read sp </dev/tty; stty echo; echo ""
+        security_set_password "$su" "$sp"
+    fi
+
+    echo -e "${YELLOW}[4/5] Расписание: каждые 6ч...${NC}"
     save_sched "6" "0" "$(get_ts)" "$(get_ts)"
     scheduler_start
 
-    echo -e "${YELLOW}[4/4] Запускаю сервер...${NC}"
+    echo -e "${YELLOW}[5/5] Запускаю сервер...${NC}"
     server_start
 
     echo ""
-    echo_color "✅ Готово! http://$LAN_IP:$IPTV_PORT/cgi-bin/admin.cgi"
+    echo_color "Готово! http://$LAN_IP:$IPTV_PORT/cgi-bin/admin.cgi"
 }
 
 # ==========================================

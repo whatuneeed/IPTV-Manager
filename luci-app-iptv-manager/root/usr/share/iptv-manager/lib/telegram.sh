@@ -143,6 +143,7 @@ telegram_setup() {
                 read chat_id </dev/tty
                 if [ -n "$chat_id" ]; then
                     printf 'TELEGRAM_BOT_TOKEN="%s"\nTELEGRAM_CHAT_ID="%s"\nTELEGRAM_ENABLED="1"\n' "$token" "$chat_id" > "$TELEGRAM_CONF"
+                    chmod 600 "$TELEGRAM_CONF" 2>/dev/null || true
                     echo_success "Telegram настроен"
                     # Send test
                     telegram_send "✅ *IPTV Manager подключён*
