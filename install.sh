@@ -90,6 +90,7 @@ luci-app-iptv-manager/root/usr/share/rpcd/acl.d/luci-app-iptv-manager.json:usr/s
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/admin.html:www/luci-static/resources/view/iptv-manager/admin.html
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/srv.cgi:www/luci-static/resources/view/iptv-manager/srv.cgi
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/srv.html:www/luci-static/resources/view/iptv-manager/srv.html
+luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/app.js:www/luci-static/resources/view/iptv-manager/app.js
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/iptv.js:www/luci-static/resources/view/iptv-manager/iptv.js
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/player.js:www/luci-static/resources/view/iptv-manager/player.js
 luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/server.js:www/luci-static/resources/view/iptv-manager/server.js
@@ -173,7 +174,7 @@ install_files() {
     }
 
     mkdir -p /www/luci-static/resources/view/iptv-manager
-    for f in admin.html srv.cgi srv.html iptv.js player.js server.js; do
+    for f in admin.html srv.cgi srv.html app.js iptv.js player.js server.js; do
         [ -f "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" ] && \
             cp "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" /www/luci-static/resources/view/iptv-manager/$f
     done
