@@ -4,7 +4,7 @@
 # Конфигурация, утилиты, инициализация
 # ==========================================
 
-IPTV_MANAGER_VERSION="3.30.1"
+IPTV_MANAGER_VERSION="3.30.2"
 IPTV_MANAGER_HOME="${IPTV_MANAGER_HOME:-/usr/share/iptv-manager}"
 
 # Цвета

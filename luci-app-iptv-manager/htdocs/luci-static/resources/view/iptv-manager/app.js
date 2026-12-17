@@ -20,11 +20,36 @@ return view.extend({
 		lan_ip = String(lan_ip).split('/')[0];
 		var port = uci.get('iptv', 'main', 'port') || '8082';
 		var base = 'http://' + lan_ip + ':' + port;
-		var adminUrl = base + '/cgi-bin/admin.cgi?embed=1';
-		var playerUrl = base + '/player.html?embed=1';
+
+		function luciIsDark() {
+			try {
+				var root = document.documentElement;
+				var body = document.body;
+				if (root.getAttribute('data-darkmode') === 'true') return true;
+				if (root.getAttribute('data-theme') === 'dark') return true;
+				if (/\bdark\b/i.test(root.className || '')) return true;
+				if (body && /\bdark\b/i.test(body.className || '')) return true;
+				try {
+					if (localStorage.getItem('darkMode') === 'true') return true;
+					if (localStorage.getItem('theme') === 'dark') return true;
+				} catch (e) {}
+				var bg = getComputedStyle(body || root).backgroundColor || '';
+				var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+				if (m) {
+					var r = +m[1], g = +m[2], b = +m[3];
+					return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+				}
+			} catch (e) {}
+			return false;
+		}
+
+		var theme = luciIsDark() ? 'dark' : 'light';
+		var adminUrl = base + '/cgi-bin/admin.cgi?embed=1&theme=' + theme;
+		var playerUrl = base + '/player.html?embed=1&theme=' + theme;
 		var playerUrlRaw = base + '/player.html';
 		var plUrl = base + '/playlist.m3u';
 		var epgUrl = base + '/epg.xml';
+		var frameBg = theme === 'dark' ? '#0e1218' : '#f4f5f7';
 
 		var hash = (location.hash || '').replace(/^#/, '');
 		var mode = (hash === 'player') ? 'player' : 'admin';
@@ -48,8 +73,8 @@ return view.extend({
 			'.iptv-menu.open{display:block}',
 			'.iptv-menu button,.iptv-menu a{display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:inherit;font-size:12px;cursor:pointer;text-decoration:none}',
 			'.iptv-menu button:hover,.iptv-menu a:hover{background:var(--background-color-low,rgba(127,127,127,.15))}',
-			'.iptv-frame-wrap{border:0;border-radius:0;overflow:hidden;min-height:420px;background:var(--background-color-high,transparent)}',
-			'.iptv-frame{width:100%;height:calc(100vh - 150px);min-height:420px;border:0;display:block;background:var(--background-color-high,#f4f5f7)}',
+			'.iptv-frame-wrap{border:0;border-radius:0;overflow:hidden;min-height:420px;background:' + frameBg + '}',
+			'.iptv-frame{width:100%;height:calc(100vh - 150px);min-height:420px;border:0;display:block;background:' + frameBg + '}',
 			'.iptv-app.mode-player .iptv-frame{height:calc(100vh - 130px);background:#0b0f14}',
 			'.iptv-offline{display:none;padding:16px;font-size:13px;color:var(--text-color-medium,#888)}',
 			'.iptv-offline.show{display:block}',

@@ -978,12 +978,17 @@ function closeMore(){
 }
 (function(){
     try{
-        if(window.parent!==window||/[?&]embed=1(?:&|$)/.test(location.search)){
-            document.body.classList.add('embed');
-        }
+        var q=new URLSearchParams(location.search);
+        var embed=window.parent!==window||q.get('embed')==='1';
+        if(embed)document.body.classList.add('embed');
         var t=localStorage.getItem('iptv-theme');
+        var forced=q.get('theme');
         var b=document.getElementById('ttb');
-        if(t==='dark'||t==='openwrt'){
+        var dark=false;
+        if(forced==='dark')dark=true;
+        else if(forced==='light')dark=false;
+        else dark=(t==='dark'||t==='openwrt');
+        if(dark){
             document.documentElement.setAttribute('data-theme','dark');
             if(b)b.textContent='Тема: тёмная';
             if(t==='openwrt')try{localStorage.setItem('iptv-theme','dark')}catch(e2){}

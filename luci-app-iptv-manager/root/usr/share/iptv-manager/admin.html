@@ -106,11 +106,11 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0}
   .link-pill{width:100%}
   .link-pill code{max-width:calc(100vw - 100px)}
 }
-body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft{display:none!important}
+body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft,body.embed #ttb{display:none!important}
 html.embed,body.embed{background:var(--bg);min-height:100%}
 body.embed .c{max-width:none;padding:0 0 24px;min-height:100%}
 body.embed .onboard{margin-top:0}
-/* Tabs + panel = one surface (no white strip through transparent body) */
+/* Tabs + panel = one surface */
 body.embed .tb{background:var(--card);border:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0;padding:0 4px}
 body.embed .pn{border-radius:0 0 8px 8px;min-height:280px}
 body.embed .tb .t{margin-bottom:0}
@@ -323,14 +323,21 @@ function toggleTheme(){
 }
 (function(){
   try{
+    var q=new URLSearchParams(location.search);
     var t=localStorage.getItem('iptv-theme'),b=document.getElementById('ttb');
-    var embed=window.parent!==window||/[?&]embed=1(?:&|$)/.test(location.search);
+    var embed=window.parent!==window||q.get('embed')==='1';
+    var forced=q.get('theme');
     if(embed){
       document.documentElement.classList.add('embed');
       document.body.classList.add('embed');
-      // Match LuCI content canvas (usually light) — no forced dark island
-      document.documentElement.removeAttribute('data-theme');
-      if(b)b.textContent='Light';
+      // Follow LuCI (passed as ?theme=) — not localStorage
+      if(forced==='dark'||(!forced&&(t==='dark'||t==='openwrt'))){
+        document.documentElement.setAttribute('data-theme','dark');
+        if(b)b.textContent='Dark';
+      }else{
+        document.documentElement.removeAttribute('data-theme');
+        if(b)b.textContent='Light';
+      }
       return;
     }
     if(t==='dark'||t==='openwrt'){
