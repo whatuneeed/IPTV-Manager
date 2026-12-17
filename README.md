@@ -28,19 +28,15 @@
 - Mutating API / backup / reset требуют auth, если заданы пароль или токен
 - Плейлист/плеер/EPG остаются открытыми в LAN при пустых credentials
 
-### LuCI
-- 3 вкладки: IPTV, Плеер, Сервер
-- Запуск/остановка через `/etc/init.d/iptv-manager` (procd)
-- Offline-сообщение, если сервер на 8082 не отвечает
-
 ### Автоматизация
-- Расписание автообновления плейлиста и EPG (procd scheduler)
+- Расписание автообновления плейлиста и EPG (procd scheduler; в link mode не качает)
 - Обновление полного дерева модулей через `install.sh`
 - Автозапуск при старте роутера
 - Экспресс-настройка (URL плейлиста, EPG, пароль)
 
 ### Хранение
-- EPG только в RAM (`/tmp/iptv-epg.xml.gz`)
+- Link mode: на роутере только URL в conf; M3U/EPG не кешируются
+- Опциональный кеш EPG в RAM (`/tmp/iptv-epg.xml.gz`) при `EPG_CACHE=1`
 - Код: `/usr/share/iptv-manager/`, конфиги: `/etc/iptv/`
 
 ## Требования
