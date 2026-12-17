@@ -141,7 +141,6 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 <button type="button" onclick="togglePip()">Picture-in-Picture</button>
 <button type="button" onclick="toggleAr()" id="ar-btn">Соотношение 16:9</button>
 <button type="button" onclick="toggleRemote()">Пульт</button>
-<button type="button" onclick="toggleTheme()" id="ttb">Тема</button>
 </div>
 </div>
 </div>
@@ -958,16 +957,6 @@ window.addEventListener('storage',function(e){
     }
 });
 
-function toggleTheme(){
-    var d=document.documentElement,c=d.getAttribute('data-theme')||'light';
-    var n=c==='dark'?'light':'dark';
-    if(n==='dark')d.setAttribute('data-theme','dark');
-    else d.removeAttribute('data-theme');
-    var b=document.getElementById('ttb');
-    if(b)b.textContent=n==='dark'?'Тема: тёмная':'Тема: светлая';
-    try{localStorage.setItem('iptv-theme',n)}catch(e){}
-    closeMore();
-}
 function toggleTools(){
     document.getElementById('topbar').classList.toggle('tools-open');
     closeMore();
@@ -981,18 +970,13 @@ function closeMore(){
         var q=new URLSearchParams(location.search);
         var embed=window.parent!==window||q.get('embed')==='1';
         if(embed)document.body.classList.add('embed');
-        var t=localStorage.getItem('iptv-theme');
         var forced=q.get('theme');
-        var b=document.getElementById('ttb');
         var dark=false;
         if(forced==='dark')dark=true;
         else if(forced==='light')dark=false;
-        else dark=(t==='dark'||t==='openwrt');
-        if(dark){
-            document.documentElement.setAttribute('data-theme','dark');
-            if(b)b.textContent='Тема: тёмная';
-            if(t==='openwrt')try{localStorage.setItem('iptv-theme','dark')}catch(e2){}
-        }else if(b)b.textContent='Тема: светлая';
+        else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)dark=true;
+        if(dark)document.documentElement.setAttribute('data-theme','dark');
+        else document.documentElement.removeAttribute('data-theme');
     }catch(e){document.body.classList.add('embed')}
     var moreBtn=document.getElementById('more-btn');
     var moreMenu=document.getElementById('more-menu');

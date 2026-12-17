@@ -106,7 +106,7 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0}
   .link-pill{width:100%}
   .link-pill code{max-width:calc(100vw - 100px)}
 }
-body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft,body.embed #ttb{display:none!important}
+body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft{display:none!important}
 html.embed,body.embed{background:var(--bg);min-height:100%}
 body.embed .c{max-width:none;padding:0 0 24px;min-height:100%}
 body.embed .onboard{margin-top:0}
@@ -125,7 +125,6 @@ body.embed .tb .t{margin-bottom:0}
     <h1>IPTV Manager</h1>
     <p id="admin-ver">OpenWrt</p>
   </div>
-  <button type="button" class="tt" id="ttb" onclick="toggleTheme()">Light</button>
 </header>
 
 <div class="status" id="status-strip" aria-live="polite">
@@ -312,39 +311,22 @@ var brokenChannels=new Set();
 var cfg={purl:'',eurl:'',pname:'',ver:'',pi:'0',ei:'0',plu:'—',elu:'—',pcache:'1',ecache:'1'};
 var baseOrigin=location.origin;
 
-function toggleTheme(){
-  var d=document.documentElement,c=d.getAttribute('data-theme')||'light';
-  var n=c==='dark'?'light':'dark';
-  if(n==='dark')d.setAttribute('data-theme','dark');
-  else d.removeAttribute('data-theme');
-  var b=document.getElementById('ttb');
-  if(b)b.textContent=n==='dark'?'Dark':'Light';
-  try{localStorage.setItem('iptv-theme',n)}catch(e){}
-}
 (function(){
   try{
     var q=new URLSearchParams(location.search);
-    var t=localStorage.getItem('iptv-theme'),b=document.getElementById('ttb');
     var embed=window.parent!==window||q.get('embed')==='1';
     var forced=q.get('theme');
     if(embed){
       document.documentElement.classList.add('embed');
       document.body.classList.add('embed');
-      // Follow LuCI (passed as ?theme=) — not localStorage
-      if(forced==='dark'||(!forced&&(t==='dark'||t==='openwrt'))){
-        document.documentElement.setAttribute('data-theme','dark');
-        if(b)b.textContent='Dark';
-      }else{
-        document.documentElement.removeAttribute('data-theme');
-        if(b)b.textContent='Light';
-      }
-      return;
     }
-    if(t==='dark'||t==='openwrt'){
-      document.documentElement.setAttribute('data-theme','dark');
-      if(b)b.textContent='Dark';
-      if(t==='openwrt')try{localStorage.setItem('iptv-theme','dark')}catch(e){}
-    }else if(b)b.textContent='Light';
+    // Auto only: LuCI passes ?theme=; else OS prefers-color-scheme
+    var dark=false;
+    if(forced==='dark')dark=true;
+    else if(forced==='light')dark=false;
+    else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)dark=true;
+    if(dark)document.documentElement.setAttribute('data-theme','dark');
+    else document.documentElement.removeAttribute('data-theme');
   }catch(e){
     document.documentElement.classList.add('embed');
     document.body.classList.add('embed');

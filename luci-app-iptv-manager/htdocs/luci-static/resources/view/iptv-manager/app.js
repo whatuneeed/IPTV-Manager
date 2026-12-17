@@ -21,35 +21,75 @@ return view.extend({
 		var port = uci.get('iptv', 'main', 'port') || '8082';
 		var base = 'http://' + lan_ip + ':' + port;
 
+		function colorIsDark(cssColor) {
+			if (!cssColor) return null;
+			var m = String(cssColor).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+			if (!m) return null;
+			return ((+m[1] * 299 + +m[2] * 587 + +m[3] * 114) / 1000) < 140;
+		}
+
 		function luciIsDark() {
 			try {
 				var root = document.documentElement;
 				var body = document.body;
-				if (root.getAttribute('data-darkmode') === 'true') return true;
-				if (root.getAttribute('data-theme') === 'dark') return true;
-				if (/\bdark\b/i.test(root.className || '')) return true;
-				if (body && /\bdark\b/i.test(body.className || '')) return true;
+				var darkAttr = root.getAttribute('data-darkmode')
+					|| root.getAttribute('data-theme')
+					|| (body && body.getAttribute('data-theme'));
+				if (darkAttr === 'true' || darkAttr === 'dark') return true;
+				if (darkAttr === 'false' || darkAttr === 'light') return false;
+
+				var cls = ((root.className || '') + ' ' + ((body && body.className) || '')).toLowerCase();
+				if (/\b(darkmode|theme-dark|mod-dark|dark-mode)\b/.test(cls) || /(^|\s)dark(\s|$)/.test(cls))
+					return true;
+				if (/\b(theme-light|mod-light|light-mode)\b/.test(cls) || /(^|\s)light(\s|$)/.test(cls))
+					return false;
+
 				try {
-					if (localStorage.getItem('darkMode') === 'true') return true;
-					if (localStorage.getItem('theme') === 'dark') return true;
+					var keys = ['darkMode', 'darkmode', 'theme', 'luci-theme', 'appearance', 'color-scheme'];
+					for (var i = 0; i < keys.length; i++) {
+						var v = (localStorage.getItem(keys[i]) || '').toLowerCase();
+						if (v === 'true' || v === 'dark' || v === '1' || v === 'darkmode') return true;
+						if (v === 'false' || v === 'light' || v === '0') return false;
+					}
 				} catch (e) {}
-				var bg = getComputedStyle(body || root).backgroundColor || '';
-				var m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
-				if (m) {
-					var r = +m[1], g = +m[2], b = +m[3];
-					return (r * 299 + g * 587 + b * 114) / 1000 < 128;
+
+				var cs = getComputedStyle(root);
+				if ((cs.colorScheme || '').indexOf('dark') >= 0) return true;
+				if ((cs.colorScheme || '').indexOf('light') >= 0) return false;
+
+				var probe = body || root;
+				var samples = [
+					cs.getPropertyValue('--background-color-high'),
+					cs.getPropertyValue('--background-color'),
+					getComputedStyle(probe).backgroundColor
+				];
+				var main = document.querySelector('#maincontent, .main, .container, #view');
+				if (main) samples.push(getComputedStyle(main).backgroundColor);
+				for (var s = 0; s < samples.length; s++) {
+					var dark = colorIsDark(samples[s]);
+					if (dark !== null) return dark;
 				}
 			} catch (e) {}
 			return false;
 		}
 
-		var theme = luciIsDark() ? 'dark' : 'light';
-		var adminUrl = base + '/cgi-bin/admin.cgi?embed=1&theme=' + theme;
-		var playerUrl = base + '/player.html?embed=1&theme=' + theme;
+		function themeUrls() {
+			var theme = luciIsDark() ? 'dark' : 'light';
+			return {
+				theme: theme,
+				admin: base + '/cgi-bin/admin.cgi?embed=1&theme=' + theme,
+				player: base + '/player.html?embed=1&theme=' + theme,
+				frameBg: theme === 'dark' ? '#0e1218' : '#f4f5f7'
+			};
+		}
+
+		var urls = themeUrls();
+		var adminUrl = urls.admin;
+		var playerUrl = urls.player;
 		var playerUrlRaw = base + '/player.html';
 		var plUrl = base + '/playlist.m3u';
 		var epgUrl = base + '/epg.xml';
-		var frameBg = theme === 'dark' ? '#0e1218' : '#f4f5f7';
+		var frameBg = urls.frameBg;
 
 		var hash = (location.hash || '').replace(/^#/, '');
 		var mode = (hash === 'player') ? 'player' : 'admin';
@@ -199,6 +239,12 @@ return view.extend({
 			tabAdmin.classList.toggle('on', mode === 'admin');
 			tabPlayer.classList.toggle('on', mode === 'player');
 			try { history.replaceState(null, '', '#' + mode); } catch (e) {}
+			var u = themeUrls();
+			adminUrl = u.admin;
+			playerUrl = u.player;
+			frameBg = u.frameBg;
+			frame.style.background = mode === 'player' ? '#0b0f14' : frameBg;
+			if (frameWrap) frameWrap.style.background = mode === 'player' ? '#0b0f14' : frameBg;
 			if (running) {
 				frame.style.display = 'block';
 				offline.classList.remove('show');

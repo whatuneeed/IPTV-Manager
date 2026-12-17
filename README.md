@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.30.2
+# IPTV Manager для OpenWrt v3.30.3
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.30.2** — embed следует теме LuCI (dark/light).
+> **v3.30.3** — тема только от LuCI, без переключателя.
 
 ## Возможности
 
@@ -129,7 +129,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.30-*.ipk
+opkg install luci-app-iptv-manager_3.30.3-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -171,6 +171,9 @@ opkg install luci-app-iptv-manager_3.30-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.30.3
+- Theme: no toggle; auto from LuCI via `?theme=` (stronger dark detect)
 
 ### v3.30.2
 - Fix embed: sync theme with LuCI (`?theme=dark|light`)
