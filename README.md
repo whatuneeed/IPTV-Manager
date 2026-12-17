@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.22.2
+# IPTV Manager для OpenWrt v3.23
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.22.2** — `generate-assets.sh`; убран `sed -i` по самому скрипту (ломал CGI на BusyBox).
+> **v3.23** — UX-pass админки: статус-полоса, онбординг, вкладка «Обзор», без лишнего reload, мобильная вёрстка.
 
 ## Возможности
 
@@ -107,7 +107,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.22-*.ipk
+opkg install luci-app-iptv-manager_3.23-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -149,12 +149,14 @@ opkg install luci-app-iptv-manager_3.22-*.ipk
 
 ## История
 
-### v3.22
-- Единый путь кода `/usr/share/iptv-manager`
-- Только procd для uhttpd + scheduler; watchdog убран
-- Security: whitelist/rate-limit на request path, safe config writer
-- Catchup по полному индексу каналов; vendor hls.js
-- install.sh `--non-interactive`; health endpoint; README = код
+### v3.23
+- UX-pass админки: status strip, onboarding, вкладка «Обзор»
+- Точечный refresh вместо полного reload (кроме update/reset)
+- Настройки сгруппированы; улучшена мобильная вёрстка
+
+### v3.22 / 3.22.2
+- Единый путь `/usr/share/iptv-manager`, procd, generate-assets.sh
+- Security/CGI/catchup; vendor hls.js; install `--non-interactive`
 
 ### V3.21
 - Модульная архитектура, CI

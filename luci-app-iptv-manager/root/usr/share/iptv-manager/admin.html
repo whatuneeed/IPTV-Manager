@@ -3,635 +3,862 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'">
 <title>IPTV Manager</title>
 <style>
-:root{--bg:#f0f2f5;--card:#fff;--text:#1a1a2e;--text2:#666;--text3:#888;--border:#e0e0e0;--input-bg:#fafafa;--hover-bg:#f8f9fa;--primary:#1a73e8;--primary-hover:#1557b0;--success:#1e8e3e;--danger:#d93025;--shadow:0 1px 3px rgba(0,0,0,.06);--shadow-lg:0 8px 32px rgba(0,0,0,.15)}
-[data-theme="dark"]{--bg:#0a0e1a;--card:#1e293b;--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;--border:#334155;--input-bg:#0f172a;--hover-bg:#334155;--primary:#3b82f6;--primary-hover:#2563eb;--success:#22c55e;--danger:#ef4444;--shadow:0 1px 3px rgba(0,0,0,.2);--shadow-lg:0 8px 32px rgba(0,0,0,.4)}
-[data-theme="openwrt"]{--bg:#1a1b26;--card:#24283b;--text:#c0caf5;--text2:#9aa5ce;--text3:#565f89;--border:#3b4261;--input-bg:#1e2030;--hover-bg:#292e42;--primary:#7aa2f7;--primary-hover:#6893db;--success:#9ece6a;--danger:#f7768e;--shadow:0 1px 3px rgba(0,0,0,.2);--shadow-lg:0 8px 32px rgba(0,0,0,.4)}
+:root{--bg:#eef1f4;--card:#fff;--text:#1a1d24;--text2:#5c6570;--text3:#8b939e;--border:#dce1e6;--input-bg:#f7f8fa;--hover-bg:#f0f2f5;--primary:#2563eb;--primary-hover:#1d4ed8;--success:#15803d;--danger:#b91c1c;--warn:#b45309;--shadow:0 1px 2px rgba(0,0,0,.05)}
+[data-theme="dark"]{--bg:#0f1419;--card:#1a2332;--text:#e8eef5;--text2:#9aa8b8;--text3:#6b7a8a;--border:#2a3544;--input-bg:#121a24;--hover-bg:#243044;--primary:#3b82f6;--primary-hover:#2563eb;--success:#22c55e;--danger:#ef4444;--warn:#f59e0b;--shadow:0 1px 2px rgba(0,0,0,.25)}
+[data-theme="openwrt"]{--bg:#161821;--card:#1e2230;--text:#c8d0e0;--text2:#8e99b0;--text3:#5c667a;--border:#2e3548;--input-bg:#181c28;--hover-bg:#262c3c;--primary:#6b9bd1;--primary-hover:#5a8ac0;--success:#7cb87c;--danger:#d07070;--warn:#c9a04c;--shadow:0 1px 2px rgba(0,0,0,.3)}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background .2s,color .2s}
-.c{max-width:1200px;margin:0 auto;padding:16px}
-.h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:2px solid var(--border);margin-bottom:16px;background:var(--card);border-radius:8px;box-shadow:var(--shadow)}
-.h h1{font-size:20px;color:var(--primary)}.h p{color:var(--text3);font-size:11px;margin-top:2px}
-.tt{background:var(--input-bg);border:1px solid var(--border);border-radius:20px;padding:6px 14px;cursor:pointer;font-size:13px;color:var(--text)}
-.st{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:6px;margin-bottom:16px}
-.s{background:var(--card);border-radius:8px;padding:12px;text-align:center;border:1px solid var(--border);box-shadow:var(--shadow)}
-.sv{font-size:18px;font-weight:700;color:var(--primary)}.sl{font-size:10px;color:var(--text3);text-transform:uppercase;margin-top:2px}
-.ub{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:8px;margin:6px 0;display:flex;align-items:center;gap:6px}
-.ub code{flex:1;font-size:12px;color:var(--primary);word-break:break-all}
-.ub button{padding:4px 10px;background:var(--input-bg);border:1px solid var(--primary);border-radius:4px;color:var(--primary);cursor:pointer;font-size:11px}
-.tb{display:flex;gap:4px;margin-bottom:14px;background:var(--card);border-radius:8px;padding:4px;overflow-x:auto;border:1px solid var(--border)}
-.t{flex:1;padding:9px 10px;border:none;background:transparent;color:var(--text2);border-radius:6px;cursor:pointer;font-size:12px;font-weight:500}
+body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.4}
+.c{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
+.h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 14px;margin-bottom:12px}
+.h-brand h1{font-size:clamp(22px,4vw,28px);font-weight:700;letter-spacing:-.02em;color:var(--text)}
+.h-brand p{color:var(--text3);font-size:12px;margin-top:4px}
+.tt{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:12px;color:var(--text);white-space:nowrap}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:0 2px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--text2);box-shadow:var(--shadow)}
+.chip b{color:var(--text);font-weight:600}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--text3)}
+.chip .dot.ok{background:var(--success)}.chip .dot.bad{background:var(--danger)}.chip .dot.warn{background:var(--warn)}
+.links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.link-pill{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px}
+.link-pill code{color:var(--primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(70vw,420px)}
+.link-pill button{flex-shrink:0;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text2);cursor:pointer;font-size:11px}
+.onboard{display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.onboard.show{display:block}
+.onboard h2{font-size:16px;margin-bottom:6px}
+.onboard p{font-size:13px;color:var(--text2);margin-bottom:12px}
+.tb{display:flex;gap:4px;margin-bottom:0;background:var(--card);border-radius:10px 10px 0 0;padding:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-bottom:none}
+.t{flex:1 0 auto;min-width:72px;padding:11px 12px;border:none;background:transparent;color:var(--text2);border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
 .t:hover{color:var(--primary)}.t.a{background:var(--primary);color:#fff}
-.pn{display:none;background:var(--card);border-radius:0 0 12px 12px;padding:16px;border:1px solid var(--border);border-top:none;margin-bottom:10px;box-shadow:var(--shadow)}
-.pn.a{display:block}.pn h2{font-size:15px;margin-bottom:12px}
+.pn{display:none;background:var(--card);border-radius:0 0 12px 12px;padding:16px;border:1px solid var(--border);margin-bottom:12px;box-shadow:var(--shadow)}
+.pn.a{display:block}.pn h2{font-size:15px;margin-bottom:12px}.pn h3{font-size:13px;margin:14px 0 8px;color:var(--text)}
+.sec{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}.sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.sec-title{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);margin-bottom:10px}
 .fg{margin-bottom:10px}.fg label{display:block;font-size:11px;color:var(--text2);margin-bottom:3px}
-.fg input,.fg textarea,.fg select{width:100%;padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px}
-.fg textarea{min-height:80px;font-family:monospace;font-size:11px;resize:vertical}
-.fg .hint{font-size:10px;color:var(--text3);margin-top:2px}
-.b{padding:7px 14px;border:none;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;display:inline-block;transition:all .15s}
+.fg input,.fg textarea,.fg select{width:100%;padding:9px 11px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px}
+.fg textarea{min-height:80px;font-family:ui-monospace,monospace;font-size:11px;resize:vertical}
+.fg .hint{font-size:10px;color:var(--text3);margin-top:3px}
+.b{padding:8px 14px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:opacity .15s}
 .b:disabled{opacity:.5;cursor:not-allowed}
 .bp{background:var(--primary);color:#fff}.bp:hover:not(:disabled){background:var(--primary-hover)}
-.bd{background:var(--danger);color:#fff}.bd:hover:not(:disabled){background:#b3261e}
-.bs{background:var(--success);color:#fff}.bs:hover:not(:disabled){background:#137333}
+.bd{background:var(--danger);color:#fff}
+.bs{background:var(--success);color:#fff}
 .bo{background:transparent;border:1px solid var(--border);color:var(--text)}.bo:hover{background:var(--hover-bg)}
-.bsm{padding:5px 10px;font-size:11px}
-.bg{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-hr{border:none;border-top:1px solid var(--border);margin:12px 0}
-.ch-t{width:100%;border-collapse:collapse}
-.ch-t th{text-align:left;padding:8px 10px;font-size:11px;color:var(--text3);border-bottom:2px solid var(--border)}
-.ch-t td{padding:8px 10px;font-size:12px;border-bottom:1px solid var(--border)}
+.bsm{padding:6px 10px;font-size:11px}
+.bg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:4px}
+.quick .b{justify-content:center;width:100%}
+hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+.ch-t,.epg-t{width:100%;border-collapse:collapse}
+.ch-t th,.epg-t th{text-align:left;padding:8px 10px;font-size:11px;color:var(--text3);border-bottom:2px solid var(--border)}
+.ch-t td,.epg-t td{padding:8px 10px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:middle}
 .ch-t tr:hover{background:var(--hover-bg)}
 .ch-t .sel{width:20px;text-align:center}
-.ch-n{font-weight:500;max-width:250px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-n{font-weight:500;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-g{color:var(--text3);font-size:11px}
-.ch-p{color:var(--text2);font-size:11px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-p{color:var(--text2);font-size:11px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-logo{width:20px;height:20px;border-radius:3px;object-fit:contain;vertical-align:middle;margin-right:4px}
-.epg-t{width:100%;border-collapse:collapse}.epg-t th{text-align:left;padding:8px 10px;font-size:11px;color:var(--text3);border-bottom:2px solid var(--border)}
-.epg-t td{padding:8px 10px;font-size:12px;border-bottom:1px solid var(--border)}
+.col-now,.col-ping{ }
 .sg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sc{background:var(--input-bg);border-radius:8px;padding:12px;border:1px solid var(--border)}
 .sc h3{font-size:12px;margin-bottom:8px}.sc select{width:100%;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px}
 .si{margin-top:8px;font-size:10px;color:var(--text3)}.si span{color:var(--text)}
-.banner{background:#e8f0fe;border:1px solid #1a73e8;border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#1a73e8}
-.banner code{background:#fff;padding:2px 6px;border-radius:3px;font-size:11px}
-.ft{text-align:center;padding:16px 0;color:var(--text3);font-size:10px}
-.toast{position:fixed;top:12px;right:12px;padding:10px 14px;border-radius:6px;font-size:12px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:si .2s ease-out}
+.ft{text-align:center;padding:12px 0;color:var(--text3);font-size:10px}
+.toast{position:fixed;top:12px;right:12px;padding:10px 14px;border-radius:8px;font-size:12px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:si .2s ease-out;max-width:90vw}
 @keyframes si{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
 .to{background:#e6f4ea;border:1px solid #1e8e3e;color:#137333}.te{background:#fce8e6;border:1px solid #d93025;color:#c5221f}
 .tw{background:#fef3cd;border:1px solid #ffc107;color:#856404}
+[data-theme="dark"] .to,[data-theme="openwrt"] .to{background:#14532d;border-color:#22c55e;color:#bbf7d0}
+[data-theme="dark"] .te,[data-theme="openwrt"] .te{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
+[data-theme="dark"] .tw,[data-theme="openwrt"] .tw{background:#78350f;border-color:#f59e0b;color:#fde68a}
 .fb{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
-.fb select,.fb input{padding:6px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px}
-.fb input{flex:1;min-width:150px}
-.loading{text-align:center;padding:40px;color:var(--text3)}
+.fb select,.fb input{padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px}
+.fb input{flex:1;min-width:140px}
+.loading{text-align:center;padding:32px;color:var(--text3)}
 .fav-btn{background:none;border:none;cursor:pointer;font-size:16px;padding:2px 4px;color:var(--text3)}
-/* Loading spinner */
-.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--text3);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;margin-right:6px;vertical-align:middle}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--text3);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
-/* Modal */
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;padding:12px}
 .modal.open{display:flex}
-.modal-box{background:var(--card);border-radius:12px;padding:24px;border:1px solid var(--border);max-width:640px;width:92%;box-shadow:var(--shadow-lg)}
-.modal-box h3{font-size:16px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-/* Stats bar */
-.stats-bar{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.modal-box{background:var(--card);border-radius:12px;padding:20px;border:1px solid var(--border);max-width:640px;width:100%;box-shadow:var(--shadow)}
+.modal-box h3{font-size:16px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.stats-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .stat-chip{background:var(--input-bg);border:1px solid var(--border);border-radius:16px;padding:4px 12px;font-size:11px;color:var(--text2)}
 .stat-chip b{color:var(--primary)}
-@media(max-width:700px){.st{grid-template-columns:1fr 1fr}.sg{grid-template-columns:1fr}.h{flex-direction:column;gap:10px}.fb{flex-direction:column}}
+.pg-info{font-size:11px;color:var(--text3);align-self:center}
+@media(max-width:700px){
+  .c{padding:10px 10px 24px}
+  .h{padding:14px 8px 8px}
+  .sg{grid-template-columns:1fr}
+  .fb{flex-direction:column;align-items:stretch}
+  .col-now,.col-ping{display:none}
+  .t{padding:12px 14px;font-size:13px}
+  .link-pill{width:100%}
+  .link-pill code{max-width:calc(100vw - 120px)}
+}
 </style>
 </head>
 <body>
 <div class="c">
-<div class="h">
-<div><h1>IPTV Manager</h1><p id="admin-ver">OpenWrt</p></div>
-<button class="tt" id="ttb" onclick="toggleTheme()">☀️ Light</button>
-</div>
-<div class="st" id="stats"></div>
-<div class="ub"><code id="pl-url-display">—</code><button onclick="cp(this)">Копировать</button></div>
-<div class="ub"><code id="epg-url-display">—</code><button onclick="cp(this)">Копировать</button></div>
-<div class="tb">
-<button class="t a" onclick="st('status',this)">Каналы</button>
-<button class="t" onclick="st('playlist',this)">Плейлист</button>
-<button class="t" onclick="st('epg',this)">Телепрограмма</button>
-<button class="t" onclick="st('settings',this)">Настройки</button>
+<header class="h">
+  <div class="h-brand">
+    <h1>IPTV Manager</h1>
+    <p id="admin-ver">OpenWrt</p>
+  </div>
+  <button type="button" class="tt" id="ttb" onclick="toggleTheme()">Light</button>
+</header>
+
+<div class="status" id="status-strip" aria-live="polite">
+  <span class="chip"><span class="dot" id="dot-srv"></span>Сервер: <b id="st-srv">—</b></span>
+  <span class="chip">Каналы: <b id="st-ch">—</b></span>
+  <span class="chip">EPG: <b id="st-epg">—</b></span>
+  <span class="chip">Uptime: <b id="st-up">—</b></span>
+  <span class="chip">v<b id="st-ver">—</b></span>
 </div>
 
-<!-- Channels tab -->
-<div class="pn a" id="p-status">
-<h2>Список каналов</h2>
-<div class="stats-bar" id="stats-bar"></div>
-<div class="fb">
-<select id="f-g" onchange="filterCh()"><option value="">Все группы</option></select>
-<input type="text" id="f-s" placeholder="Поиск..." oninput="filterCh()">
-<button class="b bsm bo" id="fav-btn" onclick="toggleFavFilter()">☆ Избранное</button>
-<button class="b bsm bp" id="check-all-btn" onclick="checkAll()">Проверить все</button>
-<button class="b bsm bd" id="broken-btn" onclick="showBroken()">Сломанные (0)</button>
-</div>
-<div style="overflow-x:auto">
-<table class="ch-t">
-<thead><tr><th class="sel"><input type="checkbox" id="sel-all" onchange="toggleSelAll(this)"></th><th>★</th><th>Название</th><th>Группа</th><th>Сейчас играет</th><th style="width:70px">Пинг</th><th></th></tr></thead>
-<tbody id="ch-tb"><tr><td colspan="7" class="loading">Загрузка каналов...</td></tbody>
-</table>
-</div>
-<div class="bg" id="mass-actions" style="display:none">
-<button class="b bsm bp" onclick="massChangeGroup()">Сменить группу</button>
-<button class="b bsm bd" onclick="massDelete()">Удалить выбранные</button>
-</div>
-<div id="pager" style="display:flex;justify-content:center;gap:6px;margin-top:12px;flex-wrap:wrap"></div>
+<div class="links">
+  <div class="link-pill"><code id="pl-url-display" data-copy="">playlist.m3u</code><button type="button" onclick="copyCode(this)">Копировать</button></div>
+  <div class="link-pill"><code id="epg-url-display" data-copy="">epg.xml</code><button type="button" onclick="copyCode(this)">Копировать</button></div>
 </div>
 
-<!-- Playlist tab -->
+<div class="onboard" id="onboard">
+  <h2>Быстрый старт</h2>
+  <p>Укажите ссылку на M3U-плейлист — каналы появятся на вкладке «Каналы».</p>
+  <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="http://example.com/playlist.m3u"></div>
+  <div class="fg"><label>URL EPG (необязательно)</label><input type="url" id="ob-epg" placeholder="https://iptvx.one/EPG.XML"></div>
+  <div class="bg">
+    <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Загрузить плейлист</button>
+  </div>
+</div>
+
+<div class="tb" role="tablist">
+  <button type="button" class="t a" data-tab="overview" onclick="st('overview',this)">Обзор</button>
+  <button type="button" class="t" data-tab="channels" onclick="st('channels',this)">Каналы</button>
+  <button type="button" class="t" data-tab="playlist" onclick="st('playlist',this)">Плейлист</button>
+  <button type="button" class="t" data-tab="epg" onclick="st('epg',this)">EPG</button>
+  <button type="button" class="t" data-tab="settings" onclick="st('settings',this)">Настройки</button>
+</div>
+
+<!-- Overview -->
+<div class="pn a" id="p-overview">
+  <h2>Обзор</h2>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Быстрые действия и состояние сервиса. Полный список — на вкладке «Каналы».</p>
+  <div class="quick">
+    <button type="button" class="b bp" id="ov-ref-pl" onclick="quickRefresh('playlist')">Обновить плейлист</button>
+    <button type="button" class="b bs" id="ov-ref-epg" onclick="quickRefresh('epg')">Обновить EPG</button>
+    <button type="button" class="b bo" onclick="st('channels',document.querySelector('[data-tab=channels]'))">Открыть каналы</button>
+    <button type="button" class="b bo" onclick="window.open('/player.html','_blank')">Открыть плеер</button>
+  </div>
+  <div class="stats-bar" id="ov-stats" style="margin-top:14px"></div>
+</div>
+
+<!-- Channels -->
+<div class="pn" id="p-channels">
+  <h2>Список каналов</h2>
+  <div class="stats-bar" id="stats-bar"></div>
+  <div class="fb">
+    <select id="f-g" onchange="filterCh()"><option value="">Все группы</option></select>
+    <input type="text" id="f-s" placeholder="Поиск..." oninput="filterCh()">
+    <button type="button" class="b bsm bo" id="fav-btn" onclick="toggleFavFilter()">☆ Избранное</button>
+    <button type="button" class="b bsm bp" id="check-all-btn" onclick="checkAll()">Проверить все</button>
+    <button type="button" class="b bsm bd" id="broken-btn" onclick="showBroken()" style="display:none">Сломанные (0)</button>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="ch-t">
+      <thead><tr>
+        <th class="sel"><input type="checkbox" id="sel-all" onchange="toggleSelAll(this)"></th>
+        <th>★</th><th>Название</th><th>Группа</th>
+        <th class="col-now">Сейчас</th><th class="col-ping">Пинг</th><th></th>
+      </tr></thead>
+      <tbody id="ch-tb"><tr><td colspan="7" class="loading">Загрузка каналов...</td></tr></tbody>
+    </table>
+  </div>
+  <div class="bg" id="mass-actions" style="display:none">
+    <button type="button" class="b bsm bp" onclick="massChangeGroup()">Сменить группу</button>
+    <button type="button" class="b bsm bd" onclick="massDelete()">Удалить выбранные</button>
+  </div>
+  <div id="pager" style="display:flex;justify-content:center;gap:6px;margin-top:12px;flex-wrap:wrap"></div>
+</div>
+
+<!-- Playlist -->
 <div class="pn" id="p-playlist">
-<h2>Плейлист</h2>
-<div class="fg"><label>Название</label><input type="text" id="pl-name" placeholder="Мой плейлист"><div class="hint">Отображается в статистике</div></div>
-<div class="bg"><button class="b bp bsm" id="pl-name-btn" onclick="setPlName()">Сохранить</button></div>
-<hr>
-<div class="fg"><label>URL плейлиста</label><input type="url" id="pl-u" placeholder="http://example.com/playlist.m3u"><div class="hint">M3U/M3U8 ссылка</div></div>
-<div class="bg"><button class="b bp" id="pl-apply-btn" onclick="setPlUrl()">Применить</button><button class="b bs" id="pl-refresh-btn" onclick="act('refresh_playlist','')">Обновить</button></div>
-<hr>
-<h3>Исходный M3U</h3>
-<div class="fg"><textarea id="pl-r" readonly style="min-height:200px"></textarea></div>
+  <h2>Плейлист</h2>
+  <div class="fg"><label>Название</label><input type="text" id="pl-name" placeholder="Мой плейлист"><div class="hint">Отображается в статистике</div></div>
+  <div class="bg"><button type="button" class="b bp bsm" id="pl-name-btn" onclick="setPlName()">Сохранить</button></div>
+  <hr>
+  <div class="fg"><label>URL плейлиста</label><input type="url" id="pl-u" placeholder="http://example.com/playlist.m3u"><div class="hint">M3U / M3U8</div></div>
+  <div class="bg">
+    <button type="button" class="b bp" id="pl-apply-btn" onclick="setPlUrl()">Применить</button>
+    <button type="button" class="b bs" id="pl-refresh-btn" onclick="quickRefresh('playlist')">Обновить</button>
+  </div>
+  <hr>
+  <h3>Объединить / проверить</h3>
+  <div class="sg">
+    <div class="sc"><h3>Объединить URL</h3><div class="fg"><textarea id="merge-urls" placeholder="http://...&#10;http://..."></textarea></div><div class="bg"><button type="button" class="b bp bsm" onclick="mergePlaylists()">Объединить</button></div></div>
+    <div class="sc"><h3>Проверить URL</h3><div class="fg"><input type="url" id="validate-url" placeholder="http://..."></div><div class="bg"><button type="button" class="b bp bsm" onclick="validatePlaylist()">Проверить</button></div></div>
+  </div>
+  <hr>
+  <h3>Исходный M3U</h3>
+  <div class="fg"><textarea id="pl-r" readonly style="min-height:200px"></textarea></div>
 </div>
 
-<!-- EPG tab -->
+<!-- EPG -->
 <div class="pn" id="p-epg">
-<h2>Телепрограмма (EPG)</h2>
-<div id="epg-notice"></div>
-<div class="fg"><label>URL EPG (XMLTV)</label><input type="url" id="epg-u" placeholder="https://iptvx.one/EPG_LITE"><div class="hint">XML или XML.gz</div></div>
-<div class="bg"><button class="b bp" id="epg-apply-btn" onclick="setEpgUrl()">Применить</button><button class="b bs" id="epg-refresh-btn" onclick="act('refresh_epg','');setTimeout(loadEpgTable,1000)">Обновить</button></div>
-<hr>
-<h3>Передачи <button class="b bsm bo" onclick="loadEpgTable()">🔄</button></h3>
-<div style="overflow-x:auto"><table class="epg-t"><thead><tr><th>Время</th><th>Канал</th><th>Передача</th></tr></thead><tbody id="epg-tb"></tbody></table></div>
+  <h2>Телепрограмма</h2>
+  <div class="fg"><label>URL EPG (XMLTV)</label><input type="url" id="epg-u" placeholder="https://iptvx.one/EPG_LITE"><div class="hint">XML или XML.gz</div></div>
+  <div class="bg">
+    <button type="button" class="b bp" id="epg-apply-btn" onclick="setEpgUrl()">Применить</button>
+    <button type="button" class="b bs" id="epg-refresh-btn" onclick="quickRefresh('epg')">Обновить</button>
+  </div>
+  <hr>
+  <h3>Сейчас в эфире <button type="button" class="b bsm bo" onclick="loadEpgTable()">Обновить таблицу</button></h3>
+  <div style="overflow-x:auto"><table class="epg-t"><thead><tr><th>Время</th><th>Канал</th><th>Передача</th></tr></thead><tbody id="epg-tb"></tbody></table></div>
 </div>
 
-<!-- Settings tab -->
+<!-- Settings -->
 <div class="pn" id="p-settings">
-<h2>Настройки</h2>
-<div class="sg">
-<div class="sc"><h3>Расписание плейлиста</h3><select id="s-pl"><option value="0">Выкл</option><option value="1">Каждый час</option><option value="6">Каждые 6ч</option><option value="12">Каждые 12ч</option><option value="24">Раз в сутки</option></select><div class="si">Последнее: <span id="pl-last">—</span></div></div>
-<div class="sc"><h3>Расписание EPG</h3><select id="s-epg"><option value="0">Выкл</option><option value="1">Каждый час</option><option value="6">Каждые 6ч</option><option value="12">Каждые 12ч</option><option value="24">Раз в сутки</option></select><div class="si">Последнее: <span id="epg-last">—</span></div></div>
-</div>
-<div class="bg"><button class="b bp bsm" onclick="saveSched()">Сохранить</button></div>
-<hr>
-<h3>Бэкап</h3>
-<div class="bg"><button class="b bs bsm" onclick="act('backup','')">Скачать</button></div>
-<hr>
-<h3>Обновление</h3>
-<div id="up-info" style="font-size:11px;color:var(--text3);margin-bottom:8px"></div>
-<div class="bg"><button class="b bsm bo" onclick="checkUpdate()">Проверить</button><button class="b bp bsm" onclick="doUpdateKeep()">Обновить</button></div>
-<hr>
-<h3>Безопасность</h3>
-<div class="sg">
-<div class="sc"><h3>Пароль</h3><div class="fg"><label>Логин</label><input type="text" id="sec-user" placeholder="Пусто = отключить"></div><div class="fg"><label>Пароль</label><input type="password" id="sec-pass" placeholder="Пусто = отключить"></div><div class="bg"><button class="b bp bsm" onclick="saveSecurity()">Сохранить</button></div></div>
-<div class="sc"><h3>API токен</h3><div class="fg"><label>Токен</label><input type="text" id="sec-token" placeholder="Пусто = отключить"></div><div class="bg"><button class="b bs bsm" onclick="saveToken()">Сохранить</button></div></div>
-</div>
-<div class="fg"><label>IP whitelist (через пробел, пусто = все)</label><input type="text" id="sec-whitelist" placeholder="192.168.1.10 192.168.1.20"></div>
-<div class="bg"><button class="b bp bsm" onclick="saveWhitelist()">Сохранить whitelist</button></div>
-<hr>
-<h3>Telegram</h3>
-<div class="fg"><label>Bot token</label><input type="text" id="tg-token" placeholder="123:ABC..."></div>
-<div class="fg"><label>Chat ID</label><input type="text" id="tg-chat" placeholder="-100..."></div>
-<div class="fg"><label><input type="checkbox" id="tg-en"> Включить</label></div>
-<div class="bg"><button class="b bp bsm" onclick="saveTelegram()">Сохранить</button><button class="b bo bsm" onclick="testTelegram()">Тест</button></div>
-<hr>
-<h3>Дополнительно</h3>
-<div class="sg">
-<div class="sc"><h3>Объединить плейлисты</h3><div class="fg"><textarea id="merge-urls" placeholder="http://...\nhttp://..."></textarea></div><div class="bg"><button class="b bp bsm" onclick="mergePlaylists()">Объединить</button></div></div>
-<div class="sc"><h3>Проверить URL</h3><div class="fg"><input type="url" id="validate-url" placeholder="http://..."></div><div class="bg"><button class="b bp bsm" onclick="validatePlaylist()">Проверить</button></div></div>
-</div>
-<hr>
-<h3 style="color:var(--danger)">Опасная зона</h3>
-<div class="bg"><button class="b bd bsm" onclick="factoryReset()">🗑️ Сброс к заводским</button></div>
+  <h2>Настройки</h2>
+
+  <div class="sec">
+    <div class="sec-title">Расписание</div>
+    <div class="sg">
+      <div class="sc"><h3>Плейлист</h3><select id="s-pl"><option value="0">Выкл</option><option value="1">Каждый час</option><option value="6">Каждые 6ч</option><option value="12">Каждые 12ч</option><option value="24">Раз в сутки</option></select><div class="si">Последнее: <span id="pl-last">—</span></div></div>
+      <div class="sc"><h3>EPG</h3><select id="s-epg"><option value="0">Выкл</option><option value="1">Каждый час</option><option value="6">Каждые 6ч</option><option value="12">Каждые 12ч</option><option value="24">Раз в сутки</option></select><div class="si">Последнее: <span id="epg-last">—</span></div></div>
+    </div>
+    <div class="bg"><button type="button" class="b bp bsm" onclick="saveSched()">Сохранить расписание</button></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Безопасность</div>
+    <div class="sg">
+      <div class="sc"><h3>Пароль</h3><div class="fg"><label>Логин</label><input type="text" id="sec-user" placeholder="Пусто = отключить"></div><div class="fg"><label>Пароль</label><input type="password" id="sec-pass" placeholder="Пусто = отключить"></div><div class="bg"><button type="button" class="b bp bsm" onclick="saveSecurity()">Сохранить</button></div></div>
+      <div class="sc"><h3>API токен</h3><div class="fg"><label>Токен</label><input type="text" id="sec-token" placeholder="Пусто = отключить"></div><div class="bg"><button type="button" class="b bs bsm" onclick="saveToken()">Сохранить</button></div></div>
+    </div>
+    <div class="fg" style="margin-top:10px"><label>IP whitelist (через пробел, пусто = все)</label><input type="text" id="sec-whitelist" placeholder="192.168.1.10 192.168.1.20"></div>
+    <div class="bg"><button type="button" class="b bp bsm" onclick="saveWhitelist()">Сохранить whitelist</button></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Telegram</div>
+    <div class="fg"><label>Bot token</label><input type="text" id="tg-token" placeholder="123:ABC..."></div>
+    <div class="fg"><label>Chat ID</label><input type="text" id="tg-chat" placeholder="-100..."></div>
+    <div class="fg"><label><input type="checkbox" id="tg-en"> Включить уведомления</label></div>
+    <div class="bg"><button type="button" class="b bp bsm" onclick="saveTelegram()">Сохранить</button><button type="button" class="b bo bsm" onclick="testTelegram()">Тест</button></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-title">Система</div>
+    <div id="sys-info" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
+    <div class="bg">
+      <button type="button" class="b bs bsm" onclick="doBackup()">Скачать бэкап</button>
+      <button type="button" class="b bo bsm" onclick="checkUpdate()">Проверить обновление</button>
+      <button type="button" class="b bp bsm" onclick="doUpdateKeep()">Обновить</button>
+    </div>
+    <div id="up-info" style="font-size:11px;color:var(--text3);margin-top:8px"></div>
+    <hr>
+    <div class="bg"><button type="button" class="b bd bsm" onclick="factoryReset()">Сброс к заводским</button></div>
+  </div>
 </div>
 
 <div class="ft" id="footer">IPTV Manager</div>
 </div>
 
-<!-- Edit modal -->
 <div class="modal" id="em">
-<div class="modal-box">
-<h3>Редактировать канал</h3>
-<div class="fg"><label>Название</label><input type="text" id="e-n" readonly></div>
-<div class="fg"><label>Ссылка</label><input type="text" id="e-u"></div>
-<div class="fg"><label>Группа</label><input type="text" id="e-g"></div>
-<div class="bg"><button class="b bp bsm" onclick="saveEdit()">Сохранить</button><button class="b bo bsm" onclick="closeModal()">Отмена</button></div>
-</div>
+  <div class="modal-box">
+    <h3>Редактировать канал</h3>
+    <div class="fg"><label>Название</label><input type="text" id="e-n" readonly></div>
+    <div class="fg"><label>Ссылка</label><input type="text" id="e-u"></div>
+    <div class="fg"><label>Группа</label><input type="text" id="e-g"></div>
+    <div class="bg"><button type="button" class="b bp bsm" onclick="saveEdit()">Сохранить</button><button type="button" class="b bo bsm" onclick="closeModal()">Отмена</button></div>
+  </div>
 </div>
 
 <script>
 var API='/cgi-bin/admin.cgi';
-var channels=[],epgMap={},epgFullData={},favorites=[],PS=150,CP=0,filteredRows=[],showFavOnly=false;
+var channels=[],epgMap={},favorites=[],PS=150,CP=0,filteredRows=[],showFavOnly=false;
 var selectedChannels=new Set();
 var brokenChannels=new Set();
+var cfg={purl:'',eurl:'',pname:'',ver:'',pi:'0',ei:'0',plu:'—',elu:'—'};
+var baseOrigin=location.origin;
 
-// Theme
-function toggleTheme(){var d=document.documentElement,c=d.getAttribute('data-theme')||'light',n=c==='light'?'dark':c==='dark'?'openwrt':'light';d.setAttribute('data-theme',n);var b=document.getElementById('ttb');if(b)b.innerHTML=n==='light'?'☀️ Light':n==='dark'?'🌙 Dark':'🟣 OpenWrt';try{localStorage.setItem('iptv-theme',n)}catch(e){}}
-(function(){try{var t=localStorage.getItem('iptv-theme'),b=document.getElementById('ttb');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');if(b)b.innerHTML='🌙 Dark'}else if(t==='openwrt'){document.documentElement.setAttribute('data-theme','openwrt');if(b)b.innerHTML='🟣 OpenWrt'}else if(b)b.innerHTML='☀️ Light';if(window.parent!==window){document.documentElement.setAttribute('data-theme','openwrt');if(b)b.innerHTML='🟣 OpenWrt'}}catch(e){}})();
+function toggleTheme(){
+  var d=document.documentElement,c=d.getAttribute('data-theme')||'light';
+  var n=c==='light'?'dark':c==='dark'?'openwrt':'light';
+  d.setAttribute('data-theme',n);
+  var b=document.getElementById('ttb');
+  if(b)b.textContent=n==='light'?'Light':n==='dark'?'Dark':'OpenWrt';
+  try{localStorage.setItem('iptv-theme',n)}catch(e){}
+}
+(function(){
+  try{
+    var t=localStorage.getItem('iptv-theme'),b=document.getElementById('ttb');
+    if(window.parent!==window){document.documentElement.setAttribute('data-theme','openwrt');if(b)b.textContent='OpenWrt';return}
+    if(t==='dark'||t==='openwrt'){document.documentElement.setAttribute('data-theme',t);if(b)b.textContent=t==='dark'?'Dark':'OpenWrt'}
+    else if(b)b.textContent='Light';
+  }catch(e){}
+})();
 
-// Tab switching
-function st(t,e){document.querySelectorAll('.t').forEach(function(x){x.classList.remove('a')});document.querySelectorAll('.pn').forEach(function(x){x.classList.remove('a')});document.getElementById('p-'+t).classList.add('a');e.classList.add('a');if(t==='playlist')loadRaw();if(t==='epg')loadEpgTable()}
+function st(t,e){
+  document.querySelectorAll('.t').forEach(function(x){x.classList.remove('a')});
+  document.querySelectorAll('.pn').forEach(function(x){x.classList.remove('a')});
+  var panel=document.getElementById('p-'+t);
+  if(panel)panel.classList.add('a');
+  if(e&&e.classList)e.classList.add('a');
+  else{
+    var btn=document.querySelector('[data-tab="'+t+'"]');
+    if(btn)btn.classList.add('a');
+  }
+  if(t==='playlist')loadRaw();
+  if(t==='epg')loadEpgTable();
+  if(t==='settings')refreshSystemInfo();
+}
 
-// Copy
-function cp(b){var c=b.previousElementSibling,r=document.createRange();r.selectNodeContents(c);var s=window.getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');s.removeAllRanges();b.textContent='OK';setTimeout(function(){b.textContent='Копировать'},1500)}
-
-// Toast with loading support
-function toast(m,t,dur){var d=document.createElement('div');d.className='toast '+(t==='ok'?'to':t==='warn'?'tw':'te');d.innerHTML=m;document.body.appendChild(d);setTimeout(function(){d.remove()},dur||4000)}
+function toast(m,t,dur){
+  var d=document.createElement('div');
+  d.className='toast '+(t==='ok'?'to':t==='warn'?'tw':'te');
+  d.textContent=m;
+  document.body.appendChild(d);
+  setTimeout(function(){d.remove()},dur||3500);
+}
 
 function apiToken(){try{return localStorage.getItem('iptv-api-token')||''}catch(e){return ''}}
 function setApiHeaders(x){
-    x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
-    var t=apiToken();
-    if(t)x.setRequestHeader('X-API-Token',t);
+  x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
+  var t=apiToken();
+  if(t)x.setRequestHeader('X-API-Token',t);
 }
 
-// API call with error handling
-function act(a,p,cb){
-    var btn=arguments[3]||null;
-    if(btn){btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Загрузка...'}
-    var x=new XMLHttpRequest();
-    x.open('POST',API,true);
-    setApiHeaders(x);
-    x.timeout=60000;
-    x.onload=function(){
-        try{
-            var r=JSON.parse(x.responseText);
-            if(cb){cb(r)}
-            else if(r.status==='ok'){toast(r.message||'Готово','ok');setTimeout(function(){location.reload()},1500)}
-            else toast(r.message||'Ошибка','err')
-        }catch(e){toast('Ошибка: неверный формат ответа','err')}
-        if(btn){btn.disabled=false;btn.textContent=btn.dataset.origText||'OK'}
-    };
-    x.onerror=function(){toast('Ошибка сети','err');if(btn){btn.disabled=false;btn.textContent=btn.dataset.origText||'OK'}};
-    x.ontimeout=function(){toast('Таймаут запроса','err');if(btn){btn.disabled=false;btn.textContent=btn.dataset.origText||'OK'}};
-    if(btn)btn.dataset.origText=btn.textContent;
-    x.send('action='+a+'&'+p);
+function afterOk(action){
+  refreshStatus();
+  if(action==='set_playlist_url'||action==='refresh_playlist'||action==='merge_playlists'||action==='update_channel'){
+    loadChannels();
+    loadRaw();
+  }
+  if(action==='set_epg_url'||action==='refresh_epg'){
+    loadEpgMap();
+    loadEpgTable();
+  }
+  if(action==='set_schedule'){ /* labels updated by caller if needed */ }
+  updateLinkPills();
+  updateOnboard();
 }
 
-// Channel status check
+function act(a,p,cb,btn){
+  if(btn){btn.disabled=true;btn.dataset.origText=btn.textContent;btn.innerHTML='<span class="spinner"></span>'}
+  var x=new XMLHttpRequest();
+  x.open('POST',API,true);
+  setApiHeaders(x);
+  x.timeout=60000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      if(cb){cb(r)}
+      else if(r.status==='ok'){toast(r.message||'Готово','ok');afterOk(a)}
+      else toast(r.message||'Ошибка','err');
+    }catch(e){toast('Ошибка ответа','err')}
+    if(btn){btn.disabled=false;btn.textContent=btn.dataset.origText||'OK'}
+  };
+  x.onerror=function(){toast('Ошибка сети','err');if(btn){btn.disabled=false;btn.textContent=btn.dataset.origText||'OK'}};
+  x.ontimeout=function(){toast('Таймаут','err');if(btn){btn.disabled=false;btn.textContent=btn.dataset.origText||'OK'}};
+  x.send('action='+a+'&'+(p||''));
+}
+
+function copyCode(btn){
+  var code=btn.previousElementSibling;
+  var text=code.getAttribute('data-copy')||code.textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){btn.textContent='OK';setTimeout(function(){btn.textContent='Копировать'},1200)}).catch(function(){fallbackCopy(text,btn)});
+  }else fallbackCopy(text,btn);
+}
+function fallbackCopy(text,btn){
+  var ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');btn.textContent='OK'}catch(e){}
+  document.body.removeChild(ta);
+  setTimeout(function(){btn.textContent='Копировать'},1200);
+}
+
+function updateLinkPills(){
+  var pl=baseOrigin+'/playlist.m3u';
+  var ep=baseOrigin+'/epg.xml';
+  var pd=document.getElementById('pl-url-display');
+  var ed=document.getElementById('epg-url-display');
+  if(pd){pd.textContent=pl;pd.setAttribute('data-copy',pl)}
+  if(ed){ed.textContent=ep;ed.setAttribute('data-copy',ep)}
+  var pu=document.getElementById('pl-u');
+  var eu=document.getElementById('epg-u');
+  var ob=document.getElementById('ob-pl');
+  var oe=document.getElementById('ob-epg');
+  if(pu&&cfg.purl&&!pu.value)pu.value=cfg.purl;
+  if(eu&&cfg.eurl&&!eu.value)eu.value=cfg.eurl;
+  if(ob&&cfg.purl)ob.value=cfg.purl;
+  if(oe&&cfg.eurl)oe.value=cfg.eurl;
+}
+
+function updateOnboard(){
+  var el=document.getElementById('onboard');
+  if(!el)return;
+  if(!channels.length)el.classList.add('show');
+  else el.classList.remove('show');
+}
+
+function refreshStatus(){
+  var x=new XMLHttpRequest();
+  x.open('GET',API+'?action=health',true);
+  x.timeout=5000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      var srvOk=r.server==='ok';
+      var epgOk=r.epg==='ok';
+      setDot('dot-srv',srvOk?'ok':'bad');
+      setText('st-srv',srvOk?'Работает':'Стоп');
+      setText('st-epg',epgOk?'OK':'нет');
+      setText('st-up',r.uptime||'—');
+      setText('st-ver',r.version||cfg.ver||'—');
+      setText('st-ch',String(channels.length||0));
+      var ov=document.getElementById('ov-stats');
+      if(ov){
+        ov.innerHTML='<span class="stat-chip">Сервер: <b>'+(srvOk?'OK':'стоп')+'</b></span>'+
+          '<span class="stat-chip">Каналов: <b>'+channels.length+'</b></span>'+
+          '<span class="stat-chip">EPG: <b>'+(epgOk?'OK':'нет')+'</b></span>'+
+          '<span class="stat-chip">RAM uptime: <b>'+escHtml(r.uptime||'—')+'</b></span>';
+      }
+    }catch(e){}
+  };
+  x.send();
+}
+function setDot(id,cls){var el=document.getElementById(id);if(!el)return;el.className='dot'+(cls?' '+cls:'')}
+function setText(id,v){var el=document.getElementById(id);if(el)el.textContent=v}
+
+function refreshSystemInfo(){
+  var x=new XMLHttpRequest();
+  x.open('POST',API,true);setApiHeaders(x);x.timeout=8000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      var el=document.getElementById('sys-info');
+      if(el&&r.status==='ok'){
+        el.textContent='Uptime '+r.uptime+' · RAM '+r.mem_used+'/'+r.mem_total+' · Диск '+r.disk_pct;
+      }
+    }catch(e){}
+  };
+  x.send('action=system_info&');
+}
+
+function runOnboard(){
+  var u=document.getElementById('ob-pl').value.trim();
+  if(!u){toast('Введите URL плейлиста','err');return}
+  var btn=document.getElementById('ob-go');
+  act('set_playlist_url','url='+encodeURIComponent(u),function(r){
+    if(r.status!=='ok'){toast(r.message||'Ошибка','err');return}
+    toast(r.message||'Плейлист загружен','ok');
+    cfg.purl=u;
+    var pu=document.getElementById('pl-u');if(pu)pu.value=u;
+    var ep=document.getElementById('ob-epg').value.trim();
+    if(ep){
+      act('set_epg_url','url='+encodeURIComponent(ep),function(er){
+        if(er.status==='ok'){toast('EPG загружен','ok');cfg.eurl=ep;var eu=document.getElementById('epg-u');if(eu)eu.value=ep}
+        afterOk('set_playlist_url');
+        st('channels',document.querySelector('[data-tab=channels]'));
+      });
+    }else{
+      afterOk('set_playlist_url');
+      st('channels',document.querySelector('[data-tab=channels]'));
+    }
+  },btn);
+}
+
+function quickRefresh( which){
+  if(which==='playlist'){
+    act('refresh_playlist','',null,document.getElementById('ov-ref-pl')||document.getElementById('pl-refresh-btn'));
+  }else{
+    act('refresh_epg','',function(r){
+      if(r.status==='ok'){toast(r.message||'EPG обновлён','ok');afterOk('refresh_epg')}
+      else toast(r.message||'Ошибка','err');
+    },document.getElementById('ov-ref-epg')||document.getElementById('epg-refresh-btn'));
+  }
+}
+
 function checkCh(idx){
-    var ch=channels[idx];
-    if(!ch)return;
-    var el=document.getElementById('st-'+idx);
-    if(el)el.innerHTML='<span class="spinner"></span>';
-    var x=new XMLHttpRequest();
-    x.open('POST',API,true);
-    setApiHeaders(x);
-    x.timeout=10000;
-    x.onload=function(){
-        try{
-            var r=JSON.parse(x.responseText);
-            if(el)el.innerHTML=r.online?'<span style="color:var(--success)">●</span>':'<span style="color:var(--danger)">●</span>';
-            if(!r.online)brokenChannels.add(idx);
-            else brokenChannels.delete(idx);
-            updateBrokenBtn();
-        }catch(e){if(el)el.innerHTML='<span style="color:var(--text3)">?</span>'}
-    };
-    x.onerror=x.ontimeout=function(){if(el)el.innerHTML='<span style="color:var(--text3)">?</span>';brokenChannels.add(idx);updateBrokenBtn()};
-    x.send('action=check_channel&url='+encodeURIComponent(ch.u));
+  var ch=channels[idx];if(!ch)return;
+  var el=document.getElementById('st-'+idx);
+  if(el)el.innerHTML='<span class="spinner"></span>';
+  var x=new XMLHttpRequest();
+  x.open('POST',API,true);setApiHeaders(x);x.timeout=10000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      if(el)el.innerHTML=r.online?'<span style="color:var(--success)">●</span>':'<span style="color:var(--danger)">●</span>';
+      if(!r.online)brokenChannels.add(idx);else brokenChannels.delete(idx);
+      updateBrokenBtn();
+    }catch(e){if(el)el.innerHTML='?'}
+  };
+  x.onerror=x.ontimeout=function(){if(el)el.innerHTML='?';brokenChannels.add(idx);updateBrokenBtn()};
+  x.send('action=check_channel&url='+encodeURIComponent(ch.u));
 }
-
 function checkAll(){
-    var btn=document.getElementById('check-all-btn');
-    btn.disabled=true;
-    btn.innerHTML='<span class="spinner"></span>Проверка...';
-    brokenChannels.clear();
-    channels.forEach(function(_,i){checkCh(i)});
-    setTimeout(function(){btn.disabled=false;btn.textContent='Проверить все'},channels.length*200+2000);
+  var btn=document.getElementById('check-all-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span>';
+  brokenChannels.clear();
+  channels.forEach(function(_,i){checkCh(i)});
+  setTimeout(function(){btn.disabled=false;btn.textContent='Проверить все'},Math.min(channels.length*150+1500,20000));
 }
-
 function updateBrokenBtn(){
-    var btn=document.getElementById('broken-btn');
-    btn.textContent='Сломанные ('+brokenChannels.size+')';
-    btn.style.display=brokenChannels.size?'':'none';
+  var btn=document.getElementById('broken-btn');
+  if(!btn)return;
+  btn.textContent='Сломанные ('+brokenChannels.size+')';
+  btn.style.display=brokenChannels.size?'':'none';
 }
-
 function showBroken(){
-    filteredRows=channels.filter(function(_,i){return brokenChannels.has(i)});
-    filteredRows.forEach(function(ch,i){ch._idx=i});
-    CP=0;renderRows();
+  filteredRows=[];
+  for(var i=0;i<channels.length;i++){
+    if(brokenChannels.has(i)){channels[i]._idx=i;filteredRows.push(channels[i])}
+  }
+  CP=0;renderRows();
 }
-
 function toggleSelAll(cb){
-    var checked=cb.checked;
-    filteredRows.forEach(function(ch){
-        if(checked)selectedChannels.add(ch._idx);
-        else selectedChannels.delete(ch._idx);
-    });
-    renderRows();
-    updateMassActions();
+  filteredRows.forEach(function(ch){if(cb.checked)selectedChannels.add(ch._idx);else selectedChannels.delete(ch._idx)});
+  renderRows();updateMassActions();
 }
-
-function toggleSel(idx,cb){
-    if(cb.checked)selectedChannels.add(idx);
-    else selectedChannels.delete(idx);
-    updateMassActions();
-}
-
-function updateMassActions(){
-    var bar=document.getElementById('mass-actions');
-    bar.style.display=selectedChannels.size?'flex':'none';
-}
-
+function toggleSel(idx,cb){if(cb.checked)selectedChannels.add(idx);else selectedChannels.delete(idx);updateMassActions()}
+function updateMassActions(){var bar=document.getElementById('mass-actions');if(bar)bar.style.display=selectedChannels.size?'flex':'none'}
 function massChangeGroup(){
-    var g=prompt('Новая группа:');
-    if(!g)return;
-    var count=0;
-    selectedChannels.forEach(function(idx){
-        var ch=channels[idx];
-        if(ch){ch.g=g;count++}
-    });
-    if(count)toast('Группа изменена для '+count+' каналов','ok');
-    selectedChannels.clear();
-    filterCh();
+  var g=prompt('Новая группа:');if(!g)return;
+  var count=0;selectedChannels.forEach(function(idx){if(channels[idx]){channels[idx].g=g;count++}});
+  if(count)toast('Группа изменена для '+count+' (локально; сохраните канал через Изм. для сервера)','warn');
+  selectedChannels.clear();filterCh();
 }
-
 function massDelete(){
-    if(!confirm('Удалить '+selectedChannels.size+' каналов?'))return;
-    // Filter out selected
-    channels=channels.filter(function(_,i){return !selectedChannels.has(i)});
-    selectedChannels.clear();
-    filterCh();
-    toast('Каналы удалены','ok');
+  if(!confirm('Удалить '+selectedChannels.size+' каналов из списка (локально)?'))return;
+  channels=channels.filter(function(_,i){return !selectedChannels.has(i)});
+  selectedChannels.clear();filterCh();updateOnboard();refreshStatus();toast('Удалено из списка','ok');
 }
 
-// Edit modal
 function editCh(idx){
-    var ch=channels[idx];
-    if(!ch)return;
-    document.getElementById('e-n').value=ch.n;
-    document.getElementById('e-u').value=ch.u;
-    document.getElementById('e-g').value=ch.g;
-    document.getElementById('em').classList.add('open');
-    document.getElementById('em').setAttribute('data-idx',idx);
+  var ch=channels[idx];if(!ch)return;
+  document.getElementById('e-n').value=ch.n;
+  document.getElementById('e-u').value=ch.u;
+  document.getElementById('e-g').value=ch.g;
+  document.getElementById('em').classList.add('open');
+  document.getElementById('em').setAttribute('data-idx',idx);
 }
 function closeModal(){document.getElementById('em').classList.remove('open')}
 function saveEdit(){
-    var idx=document.getElementById('em').getAttribute('data-idx');
-    var u=document.getElementById('e-u').value;
-    var g=document.getElementById('e-g').value;
-    act('update_channel','idx='+idx+'&new_url='+encodeURIComponent(u)+'&new_group='+encodeURIComponent(g),function(r){
-        if(r.status==='ok'){toast('Сохранено','ok');closeModal();setTimeout(function(){location.reload()},1000)}
-        else toast(r.message||'Ошибка','err');
-    });
+  var idx=document.getElementById('em').getAttribute('data-idx');
+  var u=document.getElementById('e-u').value,g=document.getElementById('e-g').value;
+  act('update_channel','idx='+idx+'&new_url='+encodeURIComponent(u)+'&new_group='+encodeURIComponent(g),function(r){
+    if(r.status==='ok'){toast('Сохранено','ok');closeModal();if(channels[idx]){channels[idx].u=u;channels[idx].g=g}filterCh()}
+    else toast(r.message||'Ошибка','err');
+  });
 }
 
-// Playlist
 function setPlUrl(){
-    var u=document.getElementById('pl-u').value;
-    if(!u){toast('Введите URL','err');return}
-    var btn=document.getElementById('pl-apply-btn');
-    act('set_playlist_url','url='+encodeURIComponent(u),null,btn);
+  var u=document.getElementById('pl-u').value;if(!u){toast('Введите URL','err');return}
+  act('set_playlist_url','url='+encodeURIComponent(u),function(r){
+    if(r.status==='ok'){toast(r.message||'Готово','ok');cfg.purl=u;afterOk('set_playlist_url')}
+    else toast(r.message||'Ошибка','err');
+  },document.getElementById('pl-apply-btn'));
 }
-
 function setPlName(){
-    var n=document.getElementById('pl-name').value;
-    if(!n){toast('Введите название','err');return}
-    act('set_playlist_name','name='+encodeURIComponent(n));
+  var n=document.getElementById('pl-name').value;if(!n){toast('Введите название','err');return}
+  act('set_playlist_name','name='+encodeURIComponent(n));
 }
-
-// EPG
 function setEpgUrl(){
-    var u=document.getElementById('epg-u').value;
-    if(!u){toast('Введите URL','err');return}
-    var btn=document.getElementById('epg-apply-btn');
-    act('set_epg_url','url='+encodeURIComponent(u),null,btn);
+  var u=document.getElementById('epg-u').value;if(!u){toast('Введите URL','err');return}
+  act('set_epg_url','url='+encodeURIComponent(u),function(r){
+    if(r.status==='ok'){toast(r.message||'Готово','ok');cfg.eurl=u;afterOk('set_epg_url')}
+    else toast(r.message||'Ошибка','err');
+  },document.getElementById('epg-apply-btn'));
 }
 
 function loadEpgTable(){
-    var x=new XMLHttpRequest();
-    x.open('GET',API+'?action=get_epg',true);
-    x.timeout=15000;
-    x.onload=function(){
-        try{
-            var r=JSON.parse(x.responseText);
-            var tb=document.getElementById('epg-tb');
-            if(r.status==='ok'&&r.rows&&r.rows.length){
-                var h='';
-                for(var i=0;i<r.rows.length;i++){
-                    var row=r.rows[i];
-                    h+='<tr><td>'+escHtml(row.t)+'</td><td>'+escHtml(row.c)+'</td><td>'+escHtml(row.p)+'</td></tr>';
-                }
-                tb.innerHTML=h;
-            }else{
-                tb.innerHTML='<tr><td colspan="3" class="loading">Нет данных</td></tr>';
-            }
-        }catch(e){document.getElementById('epg-tb').innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'}
-    };
-    x.onerror=x.ontimeout=function(){document.getElementById('epg-tb').innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'};
-    x.send();
+  var x=new XMLHttpRequest();x.open('GET',API+'?action=get_epg',true);x.timeout=15000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText),tb=document.getElementById('epg-tb');
+      if(r.status==='ok'&&r.rows&&r.rows.length){
+        var h='';
+        for(var i=0;i<r.rows.length;i++){var row=r.rows[i];h+='<tr><td>'+escHtml(row.t)+'</td><td>'+escHtml(row.c)+'</td><td>'+escHtml(row.p)+'</td></tr>'}
+        tb.innerHTML=h;
+      }else tb.innerHTML='<tr><td colspan="3" class="loading">Нет данных</td></tr>';
+    }catch(e){document.getElementById('epg-tb').innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'}
+  };
+  x.onerror=x.ontimeout=function(){document.getElementById('epg-tb').innerHTML='<tr><td colspan="3" class="loading">Ошибка</td></tr>'};
+  x.send();
 }
 
-// Schedule
 function saveSched(){
-    act('set_schedule','playlist_interval='+document.getElementById('s-pl').value+'&epg_interval='+document.getElementById('s-epg').value);
+  var pi=document.getElementById('s-pl').value,ei=document.getElementById('s-epg').value;
+  act('set_schedule','playlist_interval='+pi+'&epg_interval='+ei,function(r){
+    if(r.status==='ok'){toast('Расписание сохранено','ok');cfg.pi=pi;cfg.ei=ei}
+    else toast(r.message||'Ошибка','err');
+  });
 }
 
-// Raw playlist
 function loadRaw(){
-    var x=new XMLHttpRequest();
-    x.open('GET','/playlist.m3u',true);
-    x.onload=function(){document.getElementById('pl-r').value=x.responseText};
-    x.send();
+  var x=new XMLHttpRequest();x.open('GET','/playlist.m3u',true);
+  x.onload=function(){var el=document.getElementById('pl-r');if(el)el.value=x.responseText};
+  x.send();
 }
 
-// Render channels
 function renderRows(){
-    var tb=document.getElementById('ch-tb');
-    if(!filteredRows.length){tb.innerHTML='<tr><td colspan="7" class="loading">Нет каналов</td></tr>';document.getElementById('pager').innerHTML='';return}
-    var total=filteredRows.length,pages=Math.ceil(total/PS);
-    if(CP>=pages)CP=pages-1;if(CP<0)CP=0;
-    var start=CP*PS,end=Math.min(start+PS,total),html='';
-    for(var i=start;i<end;i++){
-        var ch=filteredRows[i],ri=ch._idx;
-        var prog=ch.i&&epgMap[ch.i]?escHtml(epgMap[ch.i]):'—';
-        var isFav=favorites.indexOf(ri)>=0;
-        var isSel=selectedChannels.has(ri);
-        var logoHtml=ch.l?'<img class="ch-logo" src="'+escHtml(ch.l)+'" onerror="this.style.display=\'none\'">':'';
-        html+='<tr>';
-        html+='<td class="sel"><input type="checkbox" '+(isSel?'checked':'')+' onchange="toggleSel('+ri+',this)"></td>';
-        html+='<td><button class="fav-btn" onclick="toggleFav('+ri+')">'+(isFav?'★':'☆')+'</button></td>';
-        html+='<td class="ch-n">'+logoHtml+escHtml(ch.n)+'</td>';
-        html+='<td class="ch-g">'+escHtml(ch.g)+'</td>';
-        html+='<td class="ch-p">'+prog+'</td>';
-        html+='<td><span id="st-'+ri+'" style="color:var(--text3)">○</span></td>';
-        html+='<td><button class="b bsm bo" onclick="editCh('+ri+')">Изм.</button></td>';
-        html+='</tr>';
-    }
-    tb.innerHTML=html;renderPager(total,pages);
+  var tb=document.getElementById('ch-tb');
+  if(!filteredRows.length){tb.innerHTML='<tr><td colspan="7" class="loading">Нет каналов</td></tr>';document.getElementById('pager').innerHTML='';return}
+  var total=filteredRows.length,pages=Math.ceil(total/PS);
+  if(CP>=pages)CP=pages-1;if(CP<0)CP=0;
+  var start=CP*PS,end=Math.min(start+PS,total),html='';
+  for(var i=start;i<end;i++){
+    var ch=filteredRows[i],ri=ch._idx;
+    var prog=ch.i&&epgMap[ch.i]?escHtml(epgMap[ch.i]):'—';
+    var isFav=favorites.indexOf(String(ri))>=0||favorites.indexOf(ri)>=0;
+    var isSel=selectedChannels.has(ri);
+    var logoHtml=ch.l?'<img class="ch-logo" src="'+escHtml(ch.l)+'" onerror="this.style.display=\'none\'">':'';
+    html+='<tr>';
+    html+='<td class="sel"><input type="checkbox" '+(isSel?'checked':'')+' onchange="toggleSel('+ri+',this)"></td>';
+    html+='<td><button type="button" class="fav-btn" onclick="toggleFav('+ri+')">'+(isFav?'★':'☆')+'</button></td>';
+    html+='<td class="ch-n">'+logoHtml+escHtml(ch.n)+'</td>';
+    html+='<td class="ch-g">'+escHtml(ch.g)+'</td>';
+    html+='<td class="ch-p col-now">'+prog+'</td>';
+    html+='<td class="col-ping"><span id="st-'+ri+'" style="color:var(--text3)">○</span></td>';
+    html+='<td><button type="button" class="b bsm bo" onclick="editCh('+ri+')">Изм.</button></td>';
+    html+='</tr>';
+  }
+  tb.innerHTML=html;renderPager(total,pages);
+  var sb=document.getElementById('stats-bar');
+  if(sb)sb.innerHTML='<span class="stat-chip">Показано: <b>'+total+'</b></span><span class="stat-chip">Всего: <b>'+channels.length+'</b></span>';
 }
-
 function renderPager(total,pages){
-    var pg=document.getElementById('pager');
-    if(pages<=1){pg.innerHTML='<span class="pg-info">'+total+' каналов</span>';return}
-    var h='<button class="b bsm bo" onclick="goPage(CP-1)"'+(CP===0?' disabled':'')+'>‹</button>';
-    for(var i=0;i<pages;i++){
-        if(pages>15&&Math.abs(i-CP)>3&&i!==0&&i!==pages-1){if(i===1||i===pages-2)h+='<span>…</span>';continue}
-        h+='<button class="b bsm '+(i===CP?'bp':'bo')+'" onclick="goPage('+i+')">'+(i+1)+'</button>';
-    }
-    h+='<button class="b bsm bo" onclick="goPage(CP+1)"'+(CP===pages-1?' disabled':'')+'>›</button>';
-    h+='<span class="pg-info">'+(CP*PS+1)+'–'+Math.min((CP+1)*PS,total)+' из '+total+'</span>';
-    pg.innerHTML=h;
+  var pg=document.getElementById('pager');
+  if(pages<=1){pg.innerHTML='<span class="pg-info">'+total+' каналов</span>';return}
+  var h='<button type="button" class="b bsm bo" onclick="goPage(CP-1)"'+(CP===0?' disabled':'')+'>‹</button>';
+  for(var i=0;i<pages;i++){
+    if(pages>15&&Math.abs(i-CP)>3&&i!==0&&i!==pages-1){if(i===1||i===pages-2)h+='<span>…</span>';continue}
+    h+='<button type="button" class="b bsm '+(i===CP?'bp':'bo')+'" onclick="goPage('+i+')">'+(i+1)+'</button>';
+  }
+  h+='<button type="button" class="b bsm bo" onclick="goPage(CP+1)"'+(CP===pages-1?' disabled':'')+'>›</button>';
+  h+='<span class="pg-info">'+(CP*PS+1)+'–'+Math.min((CP+1)*PS,total)+' из '+total+'</span>';
+  pg.innerHTML=h;
 }
-
 function goPage(n){var pages=Math.ceil(filteredRows.length/PS);if(n<0||n>=pages)return;CP=n;renderRows()}
-
 function filterCh(){
-    var g=document.getElementById('f-g').value,s=document.getElementById('f-s').value.toLowerCase();
-    filteredRows=[];
-    for(var i=0;i<channels.length;i++){
-        var ch=channels[i],show=(!g||ch.g===g)&&(!s||ch.n.toLowerCase().indexOf(s)>=0);
-        if(showFavOnly&&favorites.indexOf(i)<0)show=false;
-        if(show){ch._idx=i;filteredRows.push(ch)}
-    }
-    CP=0;renderRows();
+  var g=document.getElementById('f-g').value,s=document.getElementById('f-s').value.toLowerCase();
+  filteredRows=[];
+  for(var i=0;i<channels.length;i++){
+    var ch=channels[i],show=(!g||ch.g===g)&&(!s||ch.n.toLowerCase().indexOf(s)>=0);
+    if(showFavOnly&&favorites.indexOf(String(i))<0&&favorites.indexOf(i)<0)show=false;
+    if(show){ch._idx=i;filteredRows.push(ch)}
+  }
+  CP=0;renderRows();
 }
-
 function toggleFavFilter(){
-    showFavOnly=!showFavOnly;
-    var btn=document.getElementById('fav-btn');
-    btn.innerHTML=showFavOnly?'★ Избранное':'☆ Избранное';
-    btn.className=showFavOnly?'b bsm bs':'b bsm bo';
-    filterCh();
+  showFavOnly=!showFavOnly;
+  var btn=document.getElementById('fav-btn');
+  btn.textContent=showFavOnly?'★ Избранное':'☆ Избранное';
+  btn.className=showFavOnly?'b bsm bs':'b bsm bo';
+  filterCh();
 }
-
 function toggleFav(idx){
-    var x=new XMLHttpRequest();
-    x.open('POST',API,true);x.setRequestHeader('Content-Type','application/x-www-form-urlencoded');
-    x.onload=function(){
-        try{
-            var r=JSON.parse(x.responseText);
-            if(r.status==='ok'){
-                if(r.fav){if(favorites.indexOf(idx)<0)favorites.push(idx)}
-                else{var fi=favorites.indexOf(idx);if(fi>=0)favorites.splice(fi,1)}
-                filterCh();
-            }
-        }catch(e){}
-    };
-    x.send('action=toggle_favorite&idx='+idx);
+  var x=new XMLHttpRequest();
+  x.open('POST',API,true);setApiHeaders(x);
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      if(r.status==='ok'){
+        var key=String(idx);
+        if(r.fav){if(favorites.indexOf(key)<0&&favorites.indexOf(idx)<0)favorites.push(key)}
+        else{favorites=favorites.filter(function(v){return String(v)!==key})}
+        filterCh();
+      }
+    }catch(e){}
+  };
+  x.send('action=toggle_favorite&idx='+idx);
 }
 
 function loadChannels(){
-    var x=new XMLHttpRequest();
-    x.open('GET','/channels.json',true);
-    x.timeout=15000;
-    x.onload=function(){
-        try{
-            channels=JSON.parse(x.responseText);
-            fillGroups();filterCh();
-        }catch(e){document.getElementById('ch-tb').innerHTML='<tr><td colspan="7" class="loading">Ошибка загрузки каналов</td></tr>'}
-    };
-    x.onerror=x.ontimeout=function(){document.getElementById('ch-tb').innerHTML='<tr><td colspan="7" class="loading">Ошибка загрузки каналов</td></tr>'};
-    x.send();
+  var x=new XMLHttpRequest();
+  x.open('GET','/channels.json',true);x.timeout=15000;
+  x.onload=function(){
+    try{
+      channels=JSON.parse(x.responseText)||[];
+      if(!Array.isArray(channels))channels=[];
+      fillGroups();filterCh();updateOnboard();refreshStatus();
+    }catch(e){
+      channels=[];
+      document.getElementById('ch-tb').innerHTML='<tr><td colspan="7" class="loading">Нет channels.json — загрузите плейлист</td></tr>';
+      updateOnboard();refreshStatus();
+    }
+  };
+  x.onerror=x.ontimeout=function(){
+    channels=[];
+    document.getElementById('ch-tb').innerHTML='<tr><td colspan="7" class="loading">Не удалось загрузить каналы</td></tr>';
+    updateOnboard();
+  };
+  x.send();
+  // favorites
+  var f=new XMLHttpRequest();
+  f.open('POST',API,true);setApiHeaders(f);
+  f.onload=function(){try{var r=JSON.parse(f.responseText);if(r.favorites){favorites=r.favorites;filterCh()}}catch(e){}};
+  f.send('action=get_favorites&');
 }
 
 function loadEpgMap(){
-    var x=new XMLHttpRequest();
-    x.open('GET',API+'?action=get_epg',true);
-    x.timeout=15000;
-    x.onload=function(){
-        try{
-            var r=JSON.parse(x.responseText);
-            if(r.status==='ok'&&r.rows){
-                var now=new Date(),ns=now.getFullYear()+('0'+(now.getMonth()+1)).slice(-2)+('0'+now.getDate()).slice(-2)+('0'+now.getHours()).slice(-2)+('0'+now.getMinutes()).slice(-2)+('0'+now.getSeconds()).slice(-2);
-                for(var i=0;i<r.rows.length;i++){
-                    var row=r.rows[i],parts=row.t.split(':'),h=parseInt(parts[0])||0,m=parseInt(parts[1])||0;
-                    if(h===parseInt(ns.slice(8,10))&&m>=parseInt(ns.slice(10,12))-30&&m<=parseInt(ns.slice(10,12))+30)epgMap[row.c]=row.p;
-                }
-            }
-            renderRows();
-        }catch(e){}
-    };
-    x.send();
+  var x=new XMLHttpRequest();x.open('GET',API+'?action=get_epg',true);x.timeout=15000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      epgMap={};
+      if(r.status==='ok'&&r.rows){
+        for(var i=0;i<r.rows.length;i++){var row=r.rows[i];if(row.c&&row.p)epgMap[row.c]=row.p}
+      }
+      renderRows();
+    }catch(e){}
+  };
+  x.send();
 }
 
 function fillGroups(){
-    var g={};
-    for(var i=0;i<channels.length;i++){if(channels[i].g&&!g[channels[i].g])g[channels[i].g]=true}
-    var s=document.getElementById('f-g');
-    s.innerHTML='<option value="">Все группы</option>';
-    var k=Object.keys(g).sort();
-    for(var j=0;j<k.length;j++){var o=document.createElement('option');o.value=k[j];o.textContent=k[j];s.appendChild(o)}
+  var g={},s=document.getElementById('f-g');
+  for(var i=0;i<channels.length;i++){if(channels[i].g)g[channels[i].g]=true}
+  s.innerHTML='<option value="">Все группы</option>';
+  Object.keys(g).sort().forEach(function(k){var o=document.createElement('option');o.value=k;o.textContent=k;s.appendChild(o)});
 }
 
-function escHtml(s){if(!s)return'';return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function escHtml(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 
-// Settings
 function saveSecurity(){
-    var u=document.getElementById('sec-user').value,p=document.getElementById('sec-pass').value;
-    act('set_security','user='+encodeURIComponent(u)+'&pass='+encodeURIComponent(p),function(r){
-        if(r.status==='ok'){toast(r.message||'Готово','ok');document.getElementById('sec-user').value='';document.getElementById('sec-pass').value=''}
-        else toast(r.message||'Ошибка','err');
-    });
+  var u=document.getElementById('sec-user').value,p=document.getElementById('sec-pass').value;
+  act('set_security','user='+encodeURIComponent(u)+'&pass='+encodeURIComponent(p),function(r){
+    if(r.status==='ok'){toast(r.message||'Готово','ok');document.getElementById('sec-user').value='';document.getElementById('sec-pass').value=''}
+    else toast(r.message||'Ошибка','err');
+  });
 }
 function saveToken(){
-    var t=document.getElementById('sec-token').value;
-    act('set_token','token='+encodeURIComponent(t),function(r){
-        if(r.status==='ok'){
-            try{if(t)localStorage.setItem('iptv-api-token',t);else localStorage.removeItem('iptv-api-token')}catch(e){}
-            toast(r.message||'Токен сохранён','ok');
-        }else toast(r.message||'Ошибка','err');
-    });
+  var t=document.getElementById('sec-token').value;
+  act('set_token','token='+encodeURIComponent(t),function(r){
+    if(r.status==='ok'){
+      try{if(t)localStorage.setItem('iptv-api-token',t);else localStorage.removeItem('iptv-api-token')}catch(e){}
+      toast(r.message||'Токен сохранён','ok');
+    }else toast(r.message||'Ошибка','err');
+  });
 }
 function saveWhitelist(){act('set_whitelist','ips='+encodeURIComponent(document.getElementById('sec-whitelist').value))}
 function saveTelegram(){
-    var en=document.getElementById('tg-en').checked?'1':'0';
-    act('set_telegram','bot_token='+encodeURIComponent(document.getElementById('tg-token').value)+'&chat_id='+encodeURIComponent(document.getElementById('tg-chat').value)+'&enabled='+en);
+  var en=document.getElementById('tg-en').checked?'1':'0';
+  act('set_telegram','bot_token='+encodeURIComponent(document.getElementById('tg-token').value)+'&chat_id='+encodeURIComponent(document.getElementById('tg-chat').value)+'&enabled='+en);
 }
 function testTelegram(){act('telegram_test','')}
 
 function checkUpdate(){
-    var x=new XMLHttpRequest();x.open('GET',API+'?action=check_update',true);x.timeout=10000;
-    x.onload=function(){
-        try{
-            var r=JSON.parse(x.responseText);
-            var info=document.getElementById('up-info');
-            if(info)info.textContent='Установлено: v'+r.current+', доступно: '+(r.latest||'—');
-            if(r.status==='ok'){if(r.update)toast('Доступно обновление v'+r.latest+'!','ok');else toast('Последняя версия v'+r.current,'ok')}
-        }catch(e){toast('Ошибка проверки','err')}
-    };
-    x.onerror=x.ontimeout=function(){toast('Ошибка сети','err')};
-    x.send();
-}
-
-function doUpdateKeep(){
-    if(!confirm('Обновить с сохранением настроек?'))return;
-    toast('Обновление запущено...','ok');
-    var x=new XMLHttpRequest();x.open('GET',API+'?action=auto_update_keep',true);x.timeout=120000;
-    x.onload=function(){setTimeout(function(){location.reload()},15000)};
-    x.onerror=x.ontimeout=function(){setTimeout(function(){location.reload()},15000)};
-    x.send();
-}
-
-function factoryReset(){
-    if(!confirm('Сбросить ВСЕ настройки? Это действие необратимо!'))return;
-    if(!confirm('Вы ТОЧНО уверены? Плейлист, EPG, избранное — всё будет удалено.'))return;
-    var x=new XMLHttpRequest();x.open('GET',API+'?action=factory_reset',true);x.timeout=120000;
-    x.onload=function(){toast('Сброс запущен...','ok');setTimeout(function(){location.reload()},15000)};
-    x.onerror=x.ontimeout=function(){toast('Ошибка','err')};
-    x.send();
-}
-
-function mergePlaylists(){
-    var urls=document.getElementById('merge-urls').value.trim().replace(/\n/g,'+');
-    if(!urls){toast('Введите URL','err');return}
-    act('merge_playlists','urls='+encodeURIComponent(urls),function(r){
-        if(r.status==='ok')toast('Объединено! Каналов: '+(r.merged_channels||''),'ok');
-        else toast(r.message||'Ошибка','err');
-    });
-}
-
-function validatePlaylist(){
-    var url=document.getElementById('validate-url').value;
-    if(!url){toast('Введите URL','err');return}
-    act('validate_playlist','url='+encodeURIComponent(url),function(r){
-        if(r.status==='ok'&&!r.valid)toast('URL недоступен','err');
-        else if(r.valid)toast('Доступен! Каналов: '+(r.channels||''),'ok');
-        else toast(r.message||'Ошибка','err');
-    });
-}
-
-// Init — подстановка значений из конфига
-(function(){
-    var si=document.getElementById('s-pl');if(si)si.value='__PI__';
-    var se=document.getElementById('s-epg');if(se)se.value='__EI__';
-    var v=document.getElementById('admin-ver');if(v)v.textContent='OpenWrt v__VER__';
-    var f=document.getElementById('footer');if(f)f.textContent='IPTV Manager v__VER__ — OpenWrt';
-    var pn=document.getElementById('pl-name');if(pn)pn.value='__PNAME__';
-    var pu=document.getElementById('pl-u');if(pu)pu.value='__PURL__';
-    var eu=document.getElementById('epg-u');if(eu)eu.value='__EURL__';
-    var pd=document.getElementById('pl-url-display');if(pd)pd.textContent='__PURL__'||'—';
-    var ed=document.getElementById('epg-url-display');if(ed)ed.textContent='__EURL__'||'—';
-    var pl=document.getElementById('pl-last');if(pl)pl.textContent='__PLU__';
-    var el=document.getElementById('epg-last');if(el)el.textContent='__ELU__';
-    // Notice
-    if('__EURL__'===''){
-        // Check if there's a builtin EPG notice needed
+  act('check_update','',function(r){
+    var info=document.getElementById('up-info');
+    if(r.status!=='ok'){
+      if(info)info.textContent=r.message||'Ошибка проверки';
+      toast(r.message||'Не удалось проверить обновление','err');
+      return;
     }
+    if(info)info.textContent='Установлено: v'+r.current+', на GitHub: v'+(r.latest||'—');
+    if(r.update)toast('Доступно обновление v'+r.latest,'ok');
+    else toast('Уже актуальная версия v'+r.current,'ok');
+  });
+}
+function doBackup(){
+  var x=new XMLHttpRequest();
+  x.open('POST',API,true);setApiHeaders(x);x.responseType='blob';x.timeout=60000;
+  x.onload=function(){
+    if(x.status===401){toast('Нужна авторизация (токен/пароль)','err');return}
+    var a=document.createElement('a');
+    a.href=URL.createObjectURL(x.response);
+    a.download='iptv-backup.tar.gz';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast('Бэкап скачан','ok');
+  };
+  x.onerror=function(){toast('Ошибка бэкапа','err')};
+  x.send('action=backup&');
+}
+function pollUpdateDone(tries){
+  tries=tries||0;
+  if(tries>24){toast('Таймаут ожидания. Смотрите /tmp/iptv-update.log','warn');setTimeout(function(){location.reload()},2000);return}
+  var x=new XMLHttpRequest();
+  x.open('POST',API,true);setApiHeaders(x);x.timeout=5000;
+  x.onload=function(){
+    try{
+      var r=JSON.parse(x.responseText);
+      var info=document.getElementById('up-info');
+      if(info)info.textContent='Статус: '+(r.state||'?')+(r.log?' · '+r.log:'');
+      if(r.state==='ok'){toast('Обновление завершено','ok');setTimeout(function(){location.reload()},2000);return}
+      if(r.state==='error'){toast('Ошибка обновления — /tmp/iptv-update.log','err');return}
+    }catch(e){}
+    setTimeout(function(){pollUpdateDone(tries+1)},2500);
+  };
+  x.onerror=function(){setTimeout(function(){pollUpdateDone(tries+1)},3000)};
+  x.send('action=update_status&');
+}
+function doUpdateKeep(){
+  if(!confirm('Обновить с сохранением настроек?'))return;
+  act('auto_update_keep','',function(r){
+    if(r.status!=='ok'){toast(r.message||'Не удалось запустить обновление','err');return}
+    toast(r.message||'Обновление запущено...','ok');
+    var info=document.getElementById('up-info');
+    if(info)info.textContent='Идёт обновление…';
+    setTimeout(function(){pollUpdateDone(0)},3000);
+  });
+}
+function factoryReset(){
+  if(!confirm('Сбросить ВСЕ настройки?'))return;
+  if(!confirm('Плейлист, EPG и избранное будут удалены. Продолжить?'))return;
+  act('factory_reset','',function(r){
+    if(r.status!=='ok'){toast(r.message||'Ошибка','err');return}
+    toast(r.message||'Сброс запущен...','ok');
+    setTimeout(function(){pollUpdateDone(0)},3000);
+  });
+}
+function mergePlaylists(){
+  var urls=document.getElementById('merge-urls').value.trim().replace(/\n/g,' ');
+  if(!urls){toast('Введите URL','err');return}
+  act('merge_playlists','urls='+encodeURIComponent(urls),function(r){
+    if(r.status==='ok'){toast('Объединено: '+(r.merged_channels||'')+' каналов','ok');afterOk('merge_playlists')}
+    else toast(r.message||'Ошибка','err');
+  });
+}
+function validatePlaylist(){
+  var url=document.getElementById('validate-url').value;
+  if(!url){toast('Введите URL','err');return}
+  act('validate_playlist','url='+encodeURIComponent(url),function(r){
+    if(r.status==='ok'&&!r.valid)toast('URL недоступен','err');
+    else if(r.valid)toast('Доступен, каналов: '+(r.channels||''),'ok');
+    else toast(r.message||'Ошибка','err');
+  });
+}
+
+// Config placeholders from CGI
+(function(){
+  cfg.pi='__PI__';cfg.ei='__EI__';cfg.plu='__PLU__';cfg.elu='__ELU__';
+  cfg.pname='__PNAME__';cfg.purl='__PURL__';cfg.eurl='__EURL__';cfg.ver='__VER__';
+  // If placeholders not replaced, clear junk
+  if(cfg.purl.indexOf('__')===0)cfg.purl='';
+  if(cfg.eurl.indexOf('__')===0)cfg.eurl='';
+  if(cfg.pname.indexOf('__')===0)cfg.pname='';
+  if(cfg.ver.indexOf('__')===0)cfg.ver='';
+  var si=document.getElementById('s-pl');if(si)si.value=cfg.pi||'0';
+  var se=document.getElementById('s-epg');if(se)se.value=cfg.ei||'0';
+  var v=document.getElementById('admin-ver');if(v)v.textContent='OpenWrt · v'+(cfg.ver||'');
+  var f=document.getElementById('footer');if(f)f.textContent='IPTV Manager v'+(cfg.ver||'')+' · OpenWrt';
+  var pn=document.getElementById('pl-name');if(pn)pn.value=cfg.pname;
+  var pu=document.getElementById('pl-u');if(pu)pu.value=cfg.purl;
+  var eu=document.getElementById('epg-u');if(eu)eu.value=cfg.eurl;
+  var pl=document.getElementById('pl-last');if(pl)pl.textContent=cfg.plu||'—';
+  var el=document.getElementById('epg-last');if(el)el.textContent=cfg.elu||'—';
+  var tok=document.getElementById('sec-token');if(tok){try{tok.value=apiToken()}catch(e){}}
+  updateLinkPills();
 })();
 
 loadEpgMap();
 loadChannels();
+refreshStatus();
+setInterval(refreshStatus,15000);
 </script>
 </body>
 </html>

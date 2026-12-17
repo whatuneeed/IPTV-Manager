@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.22 (API only)
+# IPTV Manager Admin CGI — v3.23 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.22.2"
+CUR_VER="3.23"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -317,13 +317,18 @@ if [ -n "$ACTION" ]; then
             printf '{"status":"ok","message":"Токен сохранён"}' ;;
 
         check_update)
-            LATEST=$(wget -q --timeout=5 --no-check-certificate -O - "$PKG_RAW/lib/core.sh" 2>/dev/null | grep -o 'IPTV_MANAGER_VERSION="[^"]*"' | head -1 | sed 's/IPTV_MANAGER_VERSION="//;s/"//')
-            [ -n "$LATEST" ] && [ "$LATEST" != "$CUR_VER" ] && _upd=true || _upd=false
-            [ "$_upd" = "true" ] && {
-                # notify if telegram helper present on device (best-effort via wget to local — skip)
-                true
-            }
-            printf '{"status":"ok","update":%s,"current":"%s","latest":"%s"}' "$_upd" "$CUR_VER" "${LATEST:-$CUR_VER}" ;;
+            CUR="$CUR_VER"
+            [ -f "$HOME/lib/core.sh" ] && \
+                CUR=$(grep -o 'IPTV_MANAGER_VERSION="[^"]*"' "$HOME/lib/core.sh" 2>/dev/null | head -1 | sed 's/IPTV_MANAGER_VERSION="//;s/"//')
+            [ -z "$CUR" ] && CUR="$CUR_VER"
+            LATEST=$(wget -q --timeout=10 --no-check-certificate -O - "$PKG_RAW/lib/core.sh" 2>/dev/null \
+                | grep -o 'IPTV_MANAGER_VERSION="[^"]*"' | head -1 | sed 's/IPTV_MANAGER_VERSION="//;s/"//')
+            if [ -z "$LATEST" ]; then
+                printf '{"status":"error","message":"Не удалось связаться с GitHub","current":"%s","latest":""}' "$CUR"
+            else
+                [ "$LATEST" != "$CUR" ] && _upd=true || _upd=false
+                printf '{"status":"ok","update":%s,"current":"%s","latest":"%s"}' "$_upd" "$CUR" "$LATEST"
+            fi ;;
 
         system_info)
             _up=$(cat /proc/uptime 2>/dev/null | cut -d. -f1)
@@ -449,25 +454,62 @@ if [ -n "$ACTION" ]; then
             catchup_get_url "$POST_DATA" 2>/dev/null || printf '{"status":"error","message":"Catchup not available"}' ;;
 
         auto_update_keep)
-            printf '{"status":"ok","message":"Обновление..."}'
+            printf '{"status":"ok","message":"Обновление запущено. Подождите 20–40 секунд."}'
             ( sleep 1
-              wget -q --timeout=30 --no-check-certificate -O /tmp/iptv-install.sh \
-                "https://raw.githubusercontent.com/$GITHUB_REPO/$GITHUB_BRANCH/install.sh" 2>/dev/null && \
-              sh /tmp/iptv-install.sh --non-interactive --update
+              LOG=/tmp/iptv-update.log
+              ST=/tmp/iptv-update.status
+              echo "running" > "$ST"
+              {
+                echo "=== IPTV update $(date) ==="
+                if ! wget -q --timeout=30 --no-check-certificate -O /tmp/iptv-install.sh \
+                    "https://raw.githubusercontent.com/$GITHUB_REPO/$GITHUB_BRANCH/install.sh"; then
+                  echo "ERROR: download install.sh failed"
+                  echo "error" > "$ST"
+                  exit 1
+                fi
+                if sh /tmp/iptv-install.sh --non-interactive --update; then
+                  [ -f /usr/share/iptv-manager/generate-assets.sh ] && \
+                    sh /usr/share/iptv-manager/generate-assets.sh || true
+                  /etc/init.d/iptv-manager restart 2>/dev/null || true
+                  echo "OK"
+                  echo "ok" > "$ST"
+                else
+                  echo "ERROR: install.sh failed"
+                  echo "error" > "$ST"
+                fi
+              } >"$LOG" 2>&1
             ) </dev/null >/dev/null 2>&1 &
             sleep 1; exit 0 ;;
 
+        update_status)
+            ST=$(cat /tmp/iptv-update.status 2>/dev/null || echo "idle")
+            TAIL=$(tail -n 5 /tmp/iptv-update.log 2>/dev/null | tr '\n' '|' | sed 's/"/\\"/g')
+            printf '{"status":"ok","state":"%s","log":"%s"}' "$ST" "${TAIL:-}" ;;
+
         factory_reset)
-            printf '{"status":"ok","message":"Сброс..."}'
+            printf '{"status":"ok","message":"Сброс запущен. Подождите 20–40 секунд."}'
             ( sleep 2
-              /etc/init.d/iptv-manager stop 2>/dev/null
-              rm -f /etc/iptv/iptv.conf /etc/iptv/epg.conf /etc/iptv/schedule.conf \
-                    /etc/iptv/security.conf /etc/iptv/favorites.json /etc/iptv/provider.conf \
-                    /etc/iptv/playlist.m3u /etc/iptv/telegram.conf
-              wget -q --timeout=30 --no-check-certificate -O /tmp/iptv-install.sh \
-                "https://raw.githubusercontent.com/$GITHUB_REPO/$GITHUB_BRANCH/install.sh" 2>/dev/null && \
-              sh /tmp/iptv-install.sh --non-interactive --update
-              /etc/init.d/iptv-manager start 2>/dev/null
+              LOG=/tmp/iptv-update.log
+              ST=/tmp/iptv-update.status
+              echo "running" > "$ST"
+              {
+                echo "=== IPTV factory_reset $(date) ==="
+                /etc/init.d/iptv-manager stop 2>/dev/null
+                rm -f /etc/iptv/iptv.conf /etc/iptv/epg.conf /etc/iptv/schedule.conf \
+                      /etc/iptv/security.conf /etc/iptv/favorites.json /etc/iptv/provider.conf \
+                      /etc/iptv/playlist.m3u /etc/iptv/telegram.conf
+                if ! wget -q --timeout=30 --no-check-certificate -O /tmp/iptv-install.sh \
+                    "https://raw.githubusercontent.com/$GITHUB_REPO/$GITHUB_BRANCH/install.sh"; then
+                  echo "ERROR: download install.sh failed"
+                  echo "error" > "$ST"
+                  exit 1
+                fi
+                sh /tmp/iptv-install.sh --non-interactive --update
+                [ -f /usr/share/iptv-manager/generate-assets.sh ] && \
+                  sh /usr/share/iptv-manager/generate-assets.sh || true
+                /etc/init.d/iptv-manager start 2>/dev/null
+                echo "ok" > "$ST"
+              } >"$LOG" 2>&1
             ) </dev/null >/dev/null 2>&1 &
             sleep 1; exit 0 ;;
 
