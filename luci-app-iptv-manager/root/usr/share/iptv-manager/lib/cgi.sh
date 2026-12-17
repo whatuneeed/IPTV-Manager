@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.31.1 (API only)
+# IPTV Manager Admin CGI — v3.32 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.31.1"
+CUR_VER="3.32"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -195,6 +195,7 @@ if [ "$ACTION" = "health" ]; then
     json_hdr
     . "$EC" 2>/dev/null || true
     . "$EXC" 2>/dev/null || true
+    . "$SEC" 2>/dev/null || true
     _srv="stopped"; wget -q --timeout=2 -O /dev/null "http://127.0.0.1:${IPTV_PORT}/" 2>/dev/null && _srv="ok"
     _pl="missing"
     if [ "${PLAYLIST_CACHE:-1}" = "0" ] && [ -n "$PLAYLIST_URL" ]; then
@@ -220,8 +221,47 @@ if [ "$ACTION" = "health" ]; then
     _eurl=$(printf '%s' "${EPG_URL:-}" | sed 's/\\/\\\\/g;s/"/\\"/g')
     _pc="${PLAYLIST_CACHE:-1}"; case "$_pc" in 0|1) ;; *) _pc=1 ;; esac
     _ec="${EPG_CACHE:-1}"; case "$_ec" in 0|1) ;; *) _ec=1 ;; esac
-    printf '{"status":"ok","server":"%s","playlist":"%s","epg":"%s","uptime":"%s","version":"%s","playlist_url":"%s","playlist_cache":"%s","epg_url":"%s","epg_cache":"%s"}' \
-        "$_srv" "$_pl" "$_epg" "$_uptxt" "$CUR_VER" "$_purl" "$_pc" "$_eurl" "$_ec"
+    _auth="0"
+    [ -n "${ADMIN_USER:-}" ] && [ -n "${ADMIN_PASS:-}" ] && _auth="1"
+    [ -n "${API_TOKEN:-}" ] && _auth="1"
+    _ust=$(cat /tmp/iptv-update.status 2>/dev/null || echo "idle")
+    case "$_ust" in ok|error|running|idle) ;; *) _ust="idle" ;; esac
+    printf '{"status":"ok","server":"%s","playlist":"%s","epg":"%s","uptime":"%s","version":"%s","playlist_url":"%s","playlist_cache":"%s","epg_url":"%s","epg_cache":"%s","auth":"%s","update_state":"%s"}' \
+        "$_srv" "$_pl" "$_epg" "$_uptxt" "$CUR_VER" "$_purl" "$_pc" "$_eurl" "$_ec" "$_auth" "$_ust"
+    exit 0
+fi
+
+# Quick reachability of configured link URLs (no flash write)
+if [ "$ACTION" = "check_link" ]; then
+    json_hdr
+    . "$EC" 2>/dev/null || true
+    . "$EXC" 2>/dev/null || true
+    _pl_st="skip"; _epg_st="skip"
+    if [ "${PLAYLIST_CACHE:-1}" = "0" ] && [ -n "${PLAYLIST_URL:-}" ]; then
+        case "$PLAYLIST_URL" in
+            http://*|https://*)
+                if wget -q --spider --timeout=12 --no-check-certificate "$PLAYLIST_URL" 2>/dev/null; then
+                    _pl_st="ok"
+                else
+                    _pl_st="fail"
+                fi
+                ;;
+            *) _pl_st="fail" ;;
+        esac
+    fi
+    if [ "${EPG_CACHE:-1}" = "0" ] && [ -n "${EPG_URL:-}" ]; then
+        case "$EPG_URL" in
+            http://*|https://*)
+                if wget -q --spider --timeout=12 --no-check-certificate "$EPG_URL" 2>/dev/null; then
+                    _epg_st="ok"
+                else
+                    _epg_st="fail"
+                fi
+                ;;
+            *) _epg_st="fail" ;;
+        esac
+    fi
+    printf '{"status":"ok","playlist":"%s","epg":"%s"}' "$_pl_st" "$_epg_st"
     exit 0
 fi
 

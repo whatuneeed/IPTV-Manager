@@ -116,6 +116,12 @@ body.embed .pn{border-radius:0 0 8px 8px;min-height:280px}
 body.embed .tb .t{margin-bottom:0}
 .empty-hint{text-align:center;padding:28px 16px;color:var(--text2);font-size:13px;line-height:1.5}
 .empty-hint b{color:var(--text);font-weight:600}
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px 12px;margin:0 0 14px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--input-bg);font-size:13px}
+.health .h-item{color:var(--text2)}.health .h-item b{color:var(--text);font-weight:600}
+.health .h-item .ok{color:var(--success)}.health .h-item .bad{color:var(--danger)}.health .h-item .warn{color:var(--warn)}
+.warn-banner{display:none;margin:0 0 12px;padding:10px 12px;border:1px solid var(--warn);border-radius:8px;background:transparent;color:var(--text);font-size:13px;line-height:1.4}
+.warn-banner.show{display:block}
+.warn-banner a,.warn-banner button.linkish{color:var(--primary);font-weight:600}
 </style>
 </head>
 <body>
@@ -163,16 +169,26 @@ body.embed .tb .t{margin-bottom:0}
 <!-- Overview -->
 <div class="pn a" id="p-overview">
   <h2>Обзор</h2>
+  <div id="ov-warn" class="warn-banner" role="status"></div>
+  <div class="health" id="ov-health" aria-live="polite">
+    <div class="h-item">Сервер: <b id="ov-h-srv">…</b></div>
+    <div class="h-item">Плейлист: <b id="ov-h-pl">…</b></div>
+    <div class="h-item">EPG: <b id="ov-h-epg">…</b></div>
+    <div class="h-item">Версия: <b id="ov-h-ver">…</b></div>
+    <div class="h-item">Источник: <b id="ov-h-link">…</b></div>
+    <div class="h-item">Апдейт: <b id="ov-h-upd">…</b></div>
+  </div>
   <div class="quick">
     <button type="button" class="b bp" id="ov-ref-pl" onclick="quickRefresh('playlist')">Обновить плейлист</button>
     <button type="button" class="b bo" id="ov-ref-epg" onclick="quickRefresh('epg')">Обновить EPG</button>
+    <button type="button" class="b bo" id="ov-check-link" onclick="checkLinkSources()">Проверить источник</button>
     <button type="button" class="b bo" onclick="window.open('/player.html','_blank')">Плеер</button>
   </div>
   <div class="row-meta">
     <button type="button" class="linkish" onclick="doBackup()">Скачать настройки</button>
     <button type="button" class="linkish" onclick="document.getElementById('ov-restore').click()">Восстановить</button>
     <input type="file" id="ov-restore" accept=".tar.gz,.tgz,application/gzip" style="display:none" onchange="doRestore(this)">
-    <span class="hint" style="margin:0">Только /etc/iptv · M3U/EPG в link mode не на роутере</span>
+    <span class="hint" style="margin:0">Бэкап — только /etc/iptv</span>
   </div>
   <div class="stats-bar" id="ov-stats" style="margin-top:14px"></div>
 </div>
@@ -461,6 +477,19 @@ function updateOnboard(){
   else el.classList.remove('show');
 }
 
+function _mark(el,text,cls){
+  if(!el)return;
+  el.textContent=text;
+  el.className=cls||'';
+}
+function renderSecurityWarn(r){
+  var w=document.getElementById('ov-warn');
+  if(!w)return;
+  if(r.auth==='1'){w.classList.remove('show');w.innerHTML='';return}
+  w.classList.add('show');
+  w.innerHTML='Пароль и API-токен не заданы — админка открыта в LAN. '+
+    '<button type="button" class="linkish" onclick="st(\'settings\',document.querySelector(\'[data-tab=settings]\'))">Задать в Настройках</button>';
+}
 function refreshStatus(){
   var x=new XMLHttpRequest();
   x.open('GET',API+'?action=health',true);
@@ -470,30 +499,57 @@ function refreshStatus(){
       var r=JSON.parse(x.responseText);
       var srvOk=r.server==='ok';
       var epgOk=r.epg==='ok';
+      var epgLabel=r.epg==='link'?'редирект':(epgOk?'OK':'нет');
+      var plLabel=r.playlist==='link'?'редирект':(r.playlist==='ok'?'локальный':'нет');
       setDot('dot-srv',srvOk?'ok':'bad');
       setText('st-srv',srvOk?'Работает':'Стоп');
-      var epgLabel=r.epg==='link'?'редирект':(epgOk?'OK':'нет');
       setText('st-epg',epgLabel);
       setText('st-up',r.uptime||'—');
       setText('st-ver',r.version||cfg.ver||'—');
-      setText('st-ch',isLinkMode()?'ссылка':String(channels.length||0));
+      setText('st-ch',r.playlist==='link'?'ссылка':String(channels.length||0));
+      if(r.playlist_cache)cfg.pcache=r.playlist_cache;
+      if(r.epg_cache)cfg.ecache=r.epg_cache;
+      if(r.playlist_url!==undefined)cfg.purl=r.playlist_url||cfg.purl;
+      if(r.epg_url!==undefined)cfg.eurl=r.epg_url||cfg.eurl;
+      _mark(document.getElementById('ov-h-srv'),srvOk?'OK':'стоп',srvOk?'ok':'bad');
+      _mark(document.getElementById('ov-h-pl'),plLabel,r.playlist==='missing'?'bad':'');
+      _mark(document.getElementById('ov-h-epg'),epgLabel,r.epg==='missing'?'warn':'');
+      _mark(document.getElementById('ov-h-ver'),r.version||cfg.ver||'—','');
+      var linkTxt='—';
+      if(r.playlist==='link'||r.epg==='link')linkTxt='link mode';
+      else if(r.playlist==='ok')linkTxt='кеш на роутере';
+      _mark(document.getElementById('ov-h-link'),linkTxt,'');
+      var us=r.update_state||'idle';
+      var usLabel={idle:'—',ok:'OK',error:'ошибка',running:'идёт…'}[us]||us;
+      _mark(document.getElementById('ov-h-upd'),usLabel,us==='error'?'bad':(us==='running'?'warn':''));
+      renderSecurityWarn(r);
       var ov=document.getElementById('ov-stats');
       if(ov){
-        if(document.body.classList.contains('embed')){
-          ov.innerHTML='<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
-            '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
-            '<span class="stat-chip">EPG: <b>'+epgLabel+'</b></span>';
-        }else{
-          ov.innerHTML='<span class="stat-chip">Сервер: <b>'+(srvOk?'OK':'стоп')+'</b></span>'+
-            '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
-            '<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
-            '<span class="stat-chip">EPG: <b>'+epgLabel+'</b></span>'+
-            '<span class="stat-chip">Uptime: <b>'+escHtml(r.uptime||'—')+'</b></span>';
-        }
+        ov.innerHTML='<span class="stat-chip">Каналов: <b>'+(r.playlist==='link'?'у источника':channels.length)+'</b></span>'+
+          (r.uptime?'<span class="stat-chip">Uptime: <b>'+escHtml(r.uptime)+'</b></span>':'');
       }
+      var btn=document.getElementById('ov-check-link');
+      if(btn)btn.style.display=(r.playlist==='link'||r.epg==='link')?'':'none';
     }catch(e){}
   };
   x.send();
+}
+function checkLinkSources(){
+  var btn=document.getElementById('ov-check-link');
+  if(btn){btn.disabled=true;btn.textContent='Проверка…'}
+  act('check_link','',function(r){
+    if(btn){btn.disabled=false;btn.textContent='Проверить источник'}
+    if(r.status!=='ok'){toast(r.message||'Ошибка проверки','err');return}
+    var parts=[];
+    if(r.playlist==='ok')parts.push('плейлист OK');
+    else if(r.playlist==='fail')parts.push('плейлист недоступен');
+    if(r.epg==='ok')parts.push('EPG OK');
+    else if(r.epg==='fail')parts.push('EPG недоступен');
+    if(!parts.length){toast('Нечего проверять (не link mode)','warn');return}
+    var bad=r.playlist==='fail'||r.epg==='fail';
+    toast(parts.join(' · '),bad?'err':'ok');
+    _mark(document.getElementById('ov-h-link'),parts.join(', '),bad?'bad':'ok');
+  });
 }
 function setDot(id,cls){var el=document.getElementById(id);if(!el)return;el.className='dot'+(cls?' '+cls:'')}
 function setText(id,v){var el=document.getElementById(id);if(el)el.textContent=v}
