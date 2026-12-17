@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.26
+# IPTV Manager для OpenWrt v3.27
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.26** — одна вкладка LuCI (админка + плеер + сервер), единый стиль, плеер в link mode тянет M3U в браузере.
+> **v3.27** — UX polish: одно меню LuCI, компактная шапка, admin/player embed, TV-first плеер.
 
 ## Возможности
 
@@ -14,7 +14,8 @@
 - Горячие клавиши: стрелки, пробел, F
 
 ### LuCI
-- Один пункт меню **IPTV Manager**: статус сервера, старт/стоп, вкладки Админка | Плеер
+- Один пункт меню **IPTV Manager** (без подвкладок)
+- Компактная шапка: статус, Админка | Плеер, старт/стоп, меню «⋯» со ссылками
 
 ### Плейлист
 - Режим ссылки (по умолчанию): роутер помнит URL, `/playlist.m3u` отдаёт 302 — без копии на флешке
@@ -108,7 +109,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.26-*.ipk
+opkg install luci-app-iptv-manager_3.27-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -149,6 +150,10 @@ opkg install luci-app-iptv-manager_3.26-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.27
+- Design polish: без submenu IPTV/Плеер/Сервер; chrome в одну строку
+- Admin/player embed-mode внутри LuCI; тёмный video stage; quieter channel list
 
 ### v3.26
 - Одна вкладка LuCI «IPTV Manager»: шапка (статус/старт-стоп) + Админка | Плеер

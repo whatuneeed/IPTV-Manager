@@ -9,38 +9,5 @@
         "depends": {
             "acl": [ "luci-app-iptv-manager" ]
         }
-    },
-    "admin/services/iptv-manager/iptv": {
-        "title": "IPTV",
-        "order": 1,
-        "action": {
-            "type": "alias",
-            "path": "admin/services/iptv-manager"
-        },
-        "depends": {
-            "acl": [ "luci-app-iptv-manager" ]
-        }
-    },
-    "admin/services/iptv-manager/player": {
-        "title": "Плеер",
-        "order": 2,
-        "action": {
-            "type": "alias",
-            "path": "admin/services/iptv-manager"
-        },
-        "depends": {
-            "acl": [ "luci-app-iptv-manager" ]
-        }
-    },
-    "admin/services/iptv-manager/server": {
-        "title": "Сервер",
-        "order": 3,
-        "action": {
-            "type": "alias",
-            "path": "admin/services/iptv-manager"
-        },
-        "depends": {
-            "acl": [ "luci-app-iptv-manager" ]
-        }
     }
 }

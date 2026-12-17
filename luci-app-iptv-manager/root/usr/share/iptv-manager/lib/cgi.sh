@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.26 (API only)
+# IPTV Manager Admin CGI — v3.27 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.26"
+CUR_VER="3.27"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }

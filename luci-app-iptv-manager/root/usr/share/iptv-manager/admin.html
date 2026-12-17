@@ -98,6 +98,12 @@ hr{border:none;border-top:1px solid var(--border);margin:14px 0}
   .link-pill{width:100%}
   .link-pill code{max-width:calc(100vw - 120px)}
 }
+body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft{display:none!important}
+body.embed .c{max-width:none;padding:8px 10px 16px}
+body.embed .onboard{margin-top:0}
+body.embed .tb{border-radius:8px 8px 0 0}
+.empty-hint{text-align:center;padding:28px 16px;color:var(--text2);font-size:13px;line-height:1.5}
+.empty-hint b{color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -450,11 +456,17 @@ function refreshStatus(){
       setText('st-ch',isLinkMode()?'ссылка':String(channels.length||0));
       var ov=document.getElementById('ov-stats');
       if(ov){
-        ov.innerHTML='<span class="stat-chip">Сервер: <b>'+(srvOk?'OK':'стоп')+'</b></span>'+
-          '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
-          '<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
-          '<span class="stat-chip">EPG: <b>'+epgLabel+'</b></span>'+
-          '<span class="stat-chip">RAM uptime: <b>'+escHtml(r.uptime||'—')+'</b></span>';
+        if(document.body.classList.contains('embed')){
+          ov.innerHTML='<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
+            '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
+            '<span class="stat-chip">EPG: <b>'+epgLabel+'</b></span>';
+        }else{
+          ov.innerHTML='<span class="stat-chip">Сервер: <b>'+(srvOk?'OK':'стоп')+'</b></span>'+
+            '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
+            '<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
+            '<span class="stat-chip">EPG: <b>'+epgLabel+'</b></span>'+
+            '<span class="stat-chip">Uptime: <b>'+escHtml(r.uptime||'—')+'</b></span>';
+        }
       }
     }catch(e){}
   };
@@ -726,7 +738,7 @@ function loadChannels(){
   if(isLinkMode()){
     channels=[];
     var tb=document.getElementById('ch-tb');
-    if(tb)tb.innerHTML='<tr><td colspan="7" class="loading">Режим ссылки: каналы у источника. Проектор берёт '+escHtml(baseOrigin)+'/playlist.m3u</td></tr>';
+    if(tb)tb.innerHTML='<tr><td colspan="7"><div class="empty-hint"><b>Режим ссылки</b><br>Список каналов у источника. Смотрите во вкладке «Плеер» или на проекторе.</div></td></tr>';
     updateOnboard();applyLinkModeUi();refreshStatus();loadRaw();
     return;
   }
@@ -913,6 +925,13 @@ function validatePlaylist(){
   applyLinkModeUi();
 })();
 
+(function(){
+  try{
+    if(window.parent!==window||/[?&]embed=1(?:&|$)/.test(location.search)){
+      document.body.classList.add('embed');
+    }
+  }catch(e){document.body.classList.add('embed')}
+})();
 loadEpgMap();
 loadChannels();
 refreshStatus();

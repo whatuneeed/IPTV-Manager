@@ -14,17 +14,26 @@
 body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;height:100vh;overflow:hidden}
 #app{display:flex;height:100vh}
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
-#topbar{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--panel);border-bottom:1px solid var(--border);box-shadow:var(--shadow)}
-#topbar .now{font-size:13px;font-weight:600;color:var(--text2);margin-right:8px;max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#topbar input{flex:1;padding:8px 12px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px;min-width:120px}
+#topbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:var(--panel);border-bottom:1px solid var(--border)}
+#topbar .now{font-size:13px;font-weight:600;color:var(--text);margin-right:4px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#topbar .tools{display:none;flex:1;align-items:center;gap:6px;min-width:0}
+#topbar.tools-open .tools{display:flex}
+#topbar input{flex:1;padding:7px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;min-width:80px}
 #topbar input:focus{outline:none;border-color:var(--accent)}
-#topbar button{padding:8px 12px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:12px;white-space:nowrap;transition:background .15s}
+#topbar button{padding:7px 10px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:12px;white-space:nowrap}
 .btn-play{background:var(--accent);color:#fff}.btn-play:hover{background:var(--accent2)}
-.btn-icon{background:var(--hover);color:var(--text2);padding:7px 10px;font-size:15px}.btn-icon:hover{background:var(--border);color:var(--text)}
-.link-badge{display:none;align-items:center;gap:6px;font-size:11px;color:var(--text2);background:var(--input-bg);border:1px solid var(--border);border-radius:999px;padding:4px 10px;white-space:nowrap}
+.btn-icon{background:var(--hover);color:var(--text2);min-width:34px}.btn-icon:hover{background:var(--border);color:var(--text)}
+.link-badge{display:none;align-items:center;gap:6px;font-size:11px;color:var(--text2);background:var(--input-bg);border:1px solid var(--border);border-radius:999px;padding:3px 8px;white-space:nowrap}
 .link-badge.on{display:inline-flex}
-#video-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:var(--bg);position:relative;min-height:0;overflow:hidden}
-video{max-width:100%;max-height:100%;background:var(--bg);display:block}
+.more-wrap{position:relative;margin-left:auto}
+.more-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:180px;z-index:50;padding:6px;border-radius:8px;border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow)}
+.more-menu.open{display:block}
+.more-menu button{display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:var(--text);font-size:12px;cursor:pointer}
+.more-menu button:hover{background:var(--hover)}
+body.embed #topbar{padding:6px 8px}
+body.embed #sidebar{width:300px}
+#video-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:#0b0f14;position:relative;min-height:0;overflow:hidden}
+video{max-width:100%;max-height:100%;background:#000;display:block}
 video.ar-16-9{aspect-ratio:16/9;width:100%;height:auto;max-height:100%}
 video.ar-4-3{aspect-ratio:4/3;width:100%;height:auto;max-height:100%}
 video.ar-fill{width:100%;height:100%;object-fit:cover}
@@ -50,12 +59,12 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 #error{display:none;position:absolute;text-align:center;padding:40px}
 #error h2{margin-bottom:8px;color:var(--red)}
 #error p{color:var(--text3);font-size:14px}
-#sidebar{width:340px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;box-shadow:var(--shadow)}
-#sb-head{padding:12px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-#sb-head h3{font-size:14px;font-weight:700;letter-spacing:-.02em}
-#sb-head .cnt{font-size:12px;color:var(--text3)}
-#sb-tabs{display:flex;gap:4px;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--input-bg)}
-#sb-tabs button{flex:1;padding:7px;background:transparent;border:none;border-radius:8px;color:var(--text2);cursor:pointer;font-size:12px;font-weight:600;transition:all .15s}
+#sidebar{width:300px;background:var(--panel);border-left:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+#sb-head{padding:10px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+#sb-head h3{font-size:13px;font-weight:700;letter-spacing:-.02em}
+#sb-head .cnt{font-size:11px;color:var(--text3)}
+#sb-tabs{display:flex;gap:2px;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--input-bg)}
+#sb-tabs button{flex:1;padding:6px;background:transparent;border:none;border-radius:6px;color:var(--text2);cursor:pointer;font-size:11px;font-weight:600}
 #sb-tabs button.on{background:var(--accent);color:#fff}
 #sb-search{padding:8px 12px;border-bottom:1px solid var(--border)}
 #sb-search input{width:100%;padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px}
@@ -80,9 +89,8 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 #remote-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.95);z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 #remote-overlay.show{display:flex}
 #remote-overlay .remote-title{font-size:14px;color:var(--text3)}
-.remote-btn{width:120px;height:120px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:32px;cursor:pointer;transition:all .15s}
-.remote-btn:hover{background:var(--accent2);transform:scale(1.05)}
-.remote-btn:active{transform:scale(.95)}
+.remote-btn{width:96px;height:96px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:28px;cursor:pointer}
+.remote-btn:hover{background:var(--accent2)}
 .remote-row{display:flex;gap:24px;align-items:center}
 .remote-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--text3);font-size:24px;cursor:pointer}
 .epg-ch-row{display:flex;gap:4px;margin-bottom:4px;align-items:stretch}
@@ -95,16 +103,15 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 .epg-prog .epg-prog-time{font-weight:600;font-size:10px;margin-bottom:2px}
 .epg-prog .epg-prog-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ch-list{flex:1;overflow-y:auto}
-.ch{display:flex;align-items:center;gap:8px;padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .12s}
+.ch{display:flex;align-items:center;gap:8px;padding:6px 10px;cursor:pointer;border-bottom:1px solid var(--border)}
 .ch:hover{background:var(--hover)}
 .ch.on{background:var(--active);border-left:3px solid var(--accent)}
-.ch-logo{width:32px;height:32px;border-radius:5px;overflow:hidden;flex-shrink:0;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.ch-logo{width:28px;height:28px;border-radius:4px;overflow:hidden;flex-shrink:0;background:var(--input-bg);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text3)}
 .ch-logo img{width:100%;height:100%;object-fit:contain}
-.ch-logo .ph{font-size:16px}
 .ch-info{flex:1;min-width:0}
-.ch-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch-meta{font-size:11px;color:var(--text3);margin-top:1px}
-.ch-now{font-size:11px;color:var(--green);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-meta{font-size:10px;color:var(--text3);margin-top:1px}
+.ch-now{font-size:10px;color:var(--green);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #loading{padding:30px;text-align:center;color:var(--text3)}
 #empty{padding:30px;text-align:center;color:var(--text3);font-size:13px}
 #toggle-sb{display:none;padding:6px 10px;background:var(--hover);border:none;border-radius:5px;color:var(--text);cursor:pointer;font-size:16px}
@@ -119,17 +126,25 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 <div id="app">
 <div id="main">
 <div id="topbar">
-<button id="toggle-sb" onclick="toggleSb()">☰</button>
-<span class="now" id="now-ch"></span>
-<span class="link-badge" id="link-badge">режим ссылки</span>
-<input type="text" id="url-in" placeholder="Поток или URL плейлиста...">
-<button class="btn-play" onclick="handleUrl()">▶</button>
-<button class="btn-icon" onclick="toggleRemote()" title="Режим пульта" id="remote-btn">📱</button>
-<button class="btn-icon" onclick="toggleAr()" title="Соотношение сторон" id="ar-btn">⬜</button>
-<button class="btn-icon" onclick="togglePip()" title="Картинка в картинке">⧉</button>
-<button class="btn-icon" onclick="openEpgGrid()" title="Телепрограмма">📺</button>
+<button id="toggle-sb" class="btn-icon" onclick="toggleSb()" title="Каналы">☰</button>
+<span class="now" id="now-ch">—</span>
+<span class="link-badge" id="link-badge">ссылка</span>
+<div class="tools" id="tools">
+<input type="text" id="url-in" placeholder="URL потока или M3U…">
+<button class="btn-play" onclick="handleUrl()">Play</button>
+</div>
 <button class="btn-icon" onclick="toggleFs()" title="Полный экран">⛶</button>
-<button class="btn-icon" onclick="toggleTheme()" id="ttb" title="Тема">☀️</button>
+<div class="more-wrap">
+<button class="btn-icon" id="more-btn" type="button" title="Ещё">⋯</button>
+<div class="more-menu" id="more-menu">
+<button type="button" onclick="toggleTools()">URL / плейлист</button>
+<button type="button" onclick="openEpgGrid()">Телепрограмма</button>
+<button type="button" onclick="togglePip()">Picture-in-Picture</button>
+<button type="button" onclick="toggleAr()" id="ar-btn">Соотношение 16:9</button>
+<button type="button" onclick="toggleRemote()">Пульт</button>
+<button type="button" onclick="toggleTheme()" id="ttb">Тема</button>
+</div>
+</div>
 </div>
 <div id="video-wrap">
 <video id="vid" controls autoplay playsinline></video>
@@ -146,7 +161,7 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 </div>
 <div id="epg-grid">
 <div id="epg-grid-head">
-<h3>📺 Телепрограмма</h3>
+<h3>Телепрограмма</h3>
 <button id="epg-grid-close" onclick="closeEpgGrid()">✕</button>
 </div>
 <div id="epg-grid-body"></div>
@@ -182,9 +197,9 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 <span class="cnt" id="ch-cnt"></span>
 </div>
 <div id="sb-tabs">
-<button class="on" onclick="tab('ch',this)">Каналы</button>
-<button onclick="tab('fav',this)">★ Избранное</button>
-<button onclick="tab('pl',this)">Плейлист</button>
+<button class="on" onclick="tab('ch',this)">Все</button>
+<button onclick="tab('fav',this)">Избранное</button>
+<button onclick="tab('pl',this)">URL</button>
 </div>
 <div id="sb-search">
 <input type="text" id="sb-q" placeholder="Поиск..." oninput="filter()">
@@ -357,17 +372,20 @@ function fIdx(ri){
 
 function render(){
     if(!filtered.length){chList.innerHTML='<div id="empty">Нет каналов</div>';return}
+    var gFilter=document.getElementById('sb-g').value;
     var h='';
     for(var i=0;i<filtered.length;i++){
         var ch=filtered[i];
-        var lh=ch.l?'<img src="'+esc(ch.l)+'" onerror="this.parentElement.innerHTML=\'📺\'">':'<span class="ph">📺</span>';
-        var now=ch.i&&epgData[ch.i]?'<div class="ch-now">📡 '+esc(epgData[ch.i])+'</div>':'';
+        var lh=ch.l?'<img src="'+esc(ch.l)+'" onerror="this.parentElement.textContent=\'TV\'">':'TV';
+        var now=ch.i&&epgData[ch.i]?'<div class="ch-now">'+esc(epgData[ch.i])+'</div>':'';
         var isFav=favorites.indexOf(ch._r)>=0;
+        var showGroup=!gFilter&&ch.g;
         h+='<div class="ch'+(ch._r===curIdx?' on':'')+'" onclick="play(\''+esc(ch.u).replace(/'/g,"\\'")+'\','+ch._r+')">';
         h+='<span class="fav-star'+(isFav?' on':'')+'" onclick="event.stopPropagation();toggleFav('+ch._r+')">'+(isFav?'★':'☆')+'</span>';
         h+='<div class="ch-logo">'+lh+'</div>';
         h+='<div class="ch-info"><div class="ch-name">'+esc(ch.n)+'</div>';
-        h+='<div class="ch-meta">'+esc(ch.g)+'</div>'+now+'</div></div>';
+        if(showGroup)h+='<div class="ch-meta">'+esc(ch.g)+'</div>';
+        h+=now+'</div></div>';
     }
     chList.innerHTML=h;
 }
@@ -571,9 +589,9 @@ function showEpg(id){
     if(!id||!epgData[id]){epgOv.classList.remove('show');return}
     var ch=channels[curIdx];
     var hasCatchup=ch&&ch.catchup&&ch.catchup!=='none'&&ch.catchup_source;
-    epgNow.innerHTML='📡 '+epgData[id];
+    epgNow.innerHTML=esc(epgData[id]);
     if(hasCatchup){
-        epgNow.innerHTML+=' <button class="epg-archive-btn" onclick="openCatchup()">📺 Архив</button>';
+        epgNow.innerHTML+=' <button class="epg-archive-btn" onclick="openCatchup()">Архив</button>';
     }
     epgOv.classList.add('show');
     setTimeout(function(){epgOv.classList.remove('show')},5000);
@@ -832,6 +850,7 @@ function toggleAr(){
     arIdx=(arIdx+1)%arModes.length;
     applyAr();
     try{localStorage.setItem('iptv-ar',arModes[arIdx])}catch(e){}
+    closeMore();
 }
 
 function applyAr(){
@@ -839,7 +858,7 @@ function applyAr(){
     vid.className='';
     if(mode!=='auto')vid.className='ar-'+mode;
     var btn=document.getElementById('ar-btn');
-    if(btn)btn.textContent=arLabels[mode]||'⬜';
+    if(btn)btn.textContent='Соотношение '+ (arLabels[mode]||mode);
 }
 
 // Remote control
@@ -847,7 +866,7 @@ var isRemote=false;
 function toggleRemote(){
     isRemote=!isRemote;
     document.getElementById('remote-overlay').classList.toggle('show',isRemote);
-    document.getElementById('remote-btn').textContent=isRemote?'📺':'📱';
+    closeMore();
     if(isRemote){
         var ch=channels[curIdx];
         document.getElementById('remote-ch-name').textContent=ch?ch.n:'—';
@@ -894,24 +913,43 @@ window.addEventListener('storage',function(e){
 
 function toggleTheme(){
     var d=document.documentElement,c=d.getAttribute('data-theme')||'light';
-    var n=c==='light'?'dark':c==='dark'?'openwrt':'light';
-    d.setAttribute('data-theme',n);
+    var n=c==='dark'?'light':'dark';
+    if(n==='dark')d.setAttribute('data-theme','dark');
+    else d.removeAttribute('data-theme');
     var b=document.getElementById('ttb');
-    if(b){
-        if(n==='light')b.textContent='☀️';
-        else if(n==='dark')b.textContent='🌙';
-        else b.textContent='🟣';
-    }
+    if(b)b.textContent=n==='dark'?'Тема: тёмная':'Тема: светлая';
     try{localStorage.setItem('iptv-theme',n)}catch(e){}
+    closeMore();
+}
+function toggleTools(){
+    document.getElementById('topbar').classList.toggle('tools-open');
+    closeMore();
+}
+function closeMore(){
+    var m=document.getElementById('more-menu');
+    if(m)m.classList.remove('open');
 }
 (function(){
     try{
+        if(window.parent!==window||/[?&]embed=1(?:&|$)/.test(location.search)){
+            document.body.classList.add('embed');
+        }
         var t=localStorage.getItem('iptv-theme');
         var b=document.getElementById('ttb');
-        if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');if(b)b.textContent='🌙'}
-        else if(t==='openwrt'){document.documentElement.setAttribute('data-theme','openwrt');if(b)b.textContent='🟣'}
-        else{document.documentElement.removeAttribute('data-theme');if(b)b.textContent='☀️'}
-    }catch(e){}
+        if(t==='dark'||t==='openwrt'){
+            document.documentElement.setAttribute('data-theme','dark');
+            if(b)b.textContent='Тема: тёмная';
+        }else if(b)b.textContent='Тема: светлая';
+    }catch(e){document.body.classList.add('embed')}
+    var moreBtn=document.getElementById('more-btn');
+    var moreMenu=document.getElementById('more-menu');
+    if(moreBtn&&moreMenu){
+        moreBtn.addEventListener('click',function(ev){
+            ev.stopPropagation();
+            moreMenu.classList.toggle('open');
+        });
+        document.addEventListener('click',function(){moreMenu.classList.remove('open')});
+    }
 })();
 </script>
 </body>

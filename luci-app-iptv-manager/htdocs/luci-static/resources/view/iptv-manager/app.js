@@ -17,7 +17,8 @@ return view.extend({
 		var port = uci.get('iptv', 'main', 'port') || '8082';
 		var base = 'http://' + lan_ip + ':' + port;
 		var adminUrl = base + '/cgi-bin/admin.cgi';
-		var playerUrl = base + '/player.html';
+		var playerUrl = base + '/player.html?embed=1';
+		var playerUrlRaw = base + '/player.html';
 		var plUrl = base + '/playlist.m3u';
 		var epgUrl = base + '/epg.xml';
 
@@ -25,71 +26,85 @@ return view.extend({
 		var mode = (hash === 'player') ? 'player' : 'admin';
 
 		var style = E('style', {}, [
-			'.iptv-app{display:flex;flex-direction:column;gap:10px;margin:-4px 0 0}',
-			'.iptv-chrome{background:var(--background-color-high, #fff);border:1px solid var(--border-color-medium, #dce1e6);border-radius:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.05)}',
-			'.iptv-chrome-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}',
-			'.iptv-brand{font-size:16px;font-weight:700;letter-spacing:-.02em}',
-			'.iptv-brand span{display:block;font-size:11px;font-weight:500;color:var(--text-color-medium, #5c6570);margin-top:2px}',
-			'.iptv-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}',
-			'.iptv-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border-color-medium, #dce1e6);border-radius:999px;padding:5px 10px;font-size:12px;color:var(--text-color-medium, #5c6570);background:var(--background-color-low, #f7f8fa)}',
-			'.iptv-dot{width:8px;height:8px;border-radius:50%;background:#8b939e}',
-			'.iptv-dot.ok{background:#15803d}.iptv-dot.bad{background:#b91c1c}.iptv-dot.warn{background:#b45309}',
-			'.iptv-btn{padding:7px 12px;border-radius:8px;border:1px solid var(--border-color-medium, #dce1e6);background:var(--background-color-low, #f7f8fa);color:inherit;cursor:pointer;font-size:12px;font-weight:600}',
+			'.iptv-app{display:flex;flex-direction:column;gap:8px;margin:0}',
+			'.iptv-chrome{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border-color-medium,rgba(127,127,127,.35));border-radius:8px;background:var(--background-color-high,transparent)}',
+			'.iptv-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-color-medium,#888)}',
+			'.iptv-dot{width:8px;height:8px;border-radius:50%;background:#8b939e;flex-shrink:0}',
+			'.iptv-dot.ok{background:#22c55e}.iptv-dot.bad{background:#ef4444}.iptv-dot.warn{background:#f59e0b}',
+			'.iptv-tabs{display:inline-flex;gap:2px;padding:2px;border-radius:8px;background:var(--background-color-low,rgba(127,127,127,.12))}',
+			'.iptv-tab{padding:6px 12px;border:none;border-radius:6px;background:transparent;cursor:pointer;font-size:12px;font-weight:600;color:var(--text-color-medium,#888)}',
+			'.iptv-tab.on{background:var(--primary-color,#2563eb);color:#fff}',
+			'.iptv-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}',
+			'.iptv-btn{padding:6px 10px;border-radius:6px;border:1px solid var(--border-color-medium,rgba(127,127,127,.35));background:var(--background-color-low,transparent);color:inherit;cursor:pointer;font-size:12px;font-weight:600}',
 			'.iptv-btn.primary{background:#2563eb;border-color:#2563eb;color:#fff}',
 			'.iptv-btn.danger{background:#b91c1c;border-color:#b91c1c;color:#fff}',
 			'.iptv-btn:disabled{opacity:.55;cursor:not-allowed}',
-			'.iptv-tabs{display:flex;gap:4px;background:var(--background-color-low, #f7f8fa);border-radius:8px;padding:3px}',
-			'.iptv-tab{flex:1;min-width:90px;padding:8px 12px;border:none;border-radius:6px;background:transparent;cursor:pointer;font-size:13px;font-weight:500;color:var(--text-color-medium, #5c6570)}',
-			'.iptv-tab.on{background:#2563eb;color:#fff}',
-			'.iptv-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}',
-			'.iptv-link{display:inline-flex;align-items:center;gap:8px;max-width:100%;border:1px solid var(--border-color-medium, #dce1e6);border-radius:8px;padding:6px 8px;font-size:11px;background:var(--background-color-low, #f7f8fa)}',
-			'.iptv-link code{color:#2563eb;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(70vw,380px)}',
-			'.iptv-link button{flex-shrink:0;padding:3px 7px;border-radius:6px;border:1px solid var(--border-color-medium, #dce1e6);background:#fff;cursor:pointer;font-size:11px}',
-			'.iptv-frame-wrap{background:var(--background-color-high, #fff);border:1px solid var(--border-color-medium, #dce1e6);border-radius:10px;overflow:hidden;min-height:420px}',
-			'.iptv-frame{width:100%;height:calc(100vh - 220px);min-height:420px;border:0;display:block;background:#eef1f4}',
-			'.iptv-offline{display:none;padding:16px;font-size:13px;color:var(--text-color-medium, #5c6570)}',
+			'.iptv-more{position:relative}',
+			'.iptv-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:220px;z-index:20;padding:6px;border-radius:8px;border:1px solid var(--border-color-medium,rgba(127,127,127,.35));background:var(--background-color-high,#1a1a1a);box-shadow:0 8px 24px rgba(0,0,0,.25)}',
+			'.iptv-menu.open{display:block}',
+			'.iptv-menu button,.iptv-menu a{display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:inherit;font-size:12px;cursor:pointer;text-decoration:none}',
+			'.iptv-menu button:hover,.iptv-menu a:hover{background:var(--background-color-low,rgba(127,127,127,.15))}',
+			'.iptv-frame-wrap{border:1px solid var(--border-color-medium,rgba(127,127,127,.35));border-radius:8px;overflow:hidden;min-height:360px;background:#0b0f14}',
+			'.iptv-frame{width:100%;height:calc(100vh - 160px);min-height:360px;border:0;display:block;background:#0b0f14}',
+			'.iptv-app.mode-player .iptv-frame{height:calc(100vh - 130px)}',
+			'.iptv-offline{display:none;padding:16px;font-size:13px;color:var(--text-color-medium,#888)}',
 			'.iptv-offline.show{display:block}',
-			'@media (max-width:720px){.iptv-frame{height:calc(100vh - 280px);min-height:360px}.iptv-brand{font-size:15px}}'
+			'@media (max-width:720px){.iptv-frame{height:calc(100vh - 200px)}.iptv-app.mode-player .iptv-frame{height:calc(100vh - 170px)}.iptv-chrome{gap:6px}}'
 		].join(''));
 
+		var root = E('div', { 'class': 'iptv-app' + (mode === 'player' ? ' mode-player' : '') });
+
 		var statusDot = E('span', { 'class': 'iptv-dot warn' });
-		var statusText = E('span', {}, _('Проверка…'));
-		var statusChip = E('span', { 'class': 'iptv-chip' }, [statusDot, statusText]);
+		var statusText = E('span', {}, _('…'));
+		var statusChip = E('span', { 'class': 'iptv-status' }, [statusDot, statusText]);
 
-		var btnToggle = E('button', { 'class': 'iptv-btn primary', 'type': 'button' }, _('▶ Запустить'));
-		var btnOpen = E('a', {
-			'class': 'iptv-btn',
-			'href': adminUrl,
-			'target': '_blank',
-			'rel': 'noopener'
-		}, _('Открыть :%s').format(port));
-		var btnFs = E('button', { 'class': 'iptv-btn', 'type': 'button' }, _('На весь экран'));
-
-		var tabAdmin = E('button', { 'class': 'iptv-tab' + (mode === 'admin' ? ' on' : ''), 'type': 'button', 'data-mode': 'admin' }, _('Админка'));
-		var tabPlayer = E('button', { 'class': 'iptv-tab' + (mode === 'player' ? ' on' : ''), 'type': 'button', 'data-mode': 'player' }, _('Плеер'));
+		var tabAdmin = E('button', { 'class': 'iptv-tab' + (mode === 'admin' ? ' on' : ''), 'type': 'button' }, _('Админка'));
+		var tabPlayer = E('button', { 'class': 'iptv-tab' + (mode === 'player' ? ' on' : ''), 'type': 'button' }, _('Плеер'));
 		var tabs = E('div', { 'class': 'iptv-tabs' }, [tabAdmin, tabPlayer]);
 
-		function copyBtn(url) {
-			var b = E('button', { 'type': 'button' }, _('Копировать'));
-			b.addEventListener('click', function() {
-				if (navigator.clipboard && navigator.clipboard.writeText) {
-					navigator.clipboard.writeText(url).then(function() { b.textContent = _('Скопировано'); setTimeout(function(){ b.textContent = _('Копировать'); }, 1200); });
-				} else {
-					var i = E('input', { 'value': url });
-					document.body.appendChild(i); i.select();
-					try { document.execCommand('copy'); } catch (e) {}
-					document.body.removeChild(i);
-					b.textContent = _('Скопировано');
-					setTimeout(function(){ b.textContent = _('Копировать'); }, 1200);
-				}
+		var btnToggle = E('button', { 'class': 'iptv-btn primary', 'type': 'button' }, _('Запустить'));
+		var btnMore = E('button', { 'class': 'iptv-btn', 'type': 'button' }, _('⋯'));
+		var menu = E('div', { 'class': 'iptv-menu' });
+
+		function menuBtn(label, fn) {
+			var b = E('button', { 'type': 'button' }, label);
+			b.addEventListener('click', function(ev) {
+				ev.preventDefault();
+				menu.classList.remove('open');
+				fn();
 			});
 			return b;
 		}
 
-		var links = E('div', { 'class': 'iptv-links' }, [
-			E('div', { 'class': 'iptv-link' }, [E('code', {}, plUrl), copyBtn(plUrl)]),
-			E('div', { 'class': 'iptv-link' }, [E('code', {}, epgUrl), copyBtn(epgUrl)])
-		]);
+		function copyText(url) {
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(url);
+				return;
+			}
+			var i = E('input', { 'value': url });
+			document.body.appendChild(i);
+			i.select();
+			try { document.execCommand('copy'); } catch (e) {}
+			document.body.removeChild(i);
+		}
+
+		menu.appendChild(menuBtn(_('Копировать playlist.m3u'), function() { copyText(plUrl); }));
+		menu.appendChild(menuBtn(_('Копировать epg.xml'), function() { copyText(epgUrl); }));
+		menu.appendChild(E('a', { 'href': adminUrl, 'target': '_blank', 'rel': 'noopener' }, _('Открыть админку :%s').format(port)));
+		menu.appendChild(E('a', { 'href': playerUrlRaw, 'target': '_blank', 'rel': 'noopener' }, _('Открыть плеер :%s').format(port)));
+		var btnFsItem = menuBtn(_('На весь экран'), function() {
+			var el = frame;
+			if (el.requestFullscreen) el.requestFullscreen();
+			else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+		});
+		menu.appendChild(btnFsItem);
+
+		var moreWrap = E('div', { 'class': 'iptv-more' }, [btnMore, menu]);
+		btnMore.addEventListener('click', function(ev) {
+			ev.stopPropagation();
+			menu.classList.toggle('open');
+		});
+		document.addEventListener('click', function() { menu.classList.remove('open'); });
 
 		var frame = E('iframe', {
 			'class': 'iptv-frame',
@@ -98,8 +113,8 @@ return view.extend({
 			'allowfullscreen': 'true',
 			'allow': 'fullscreen; picture-in-picture'
 		});
-		var offline = E('div', { 'class': 'iptv-offline', 'id': 'iptv-app-offline' }, [
-			E('p', {}, _('IPTV-сервер на порту %s не отвечает. Запустите его кнопкой выше.').format(port))
+		var offline = E('div', { 'class': 'iptv-offline' }, [
+			E('p', {}, _('Сервер на порту %s не отвечает. Нажмите «Запустить».').format(port))
 		]);
 		var frameWrap = E('div', { 'class': 'iptv-frame-wrap' }, [offline, frame]);
 
@@ -112,10 +127,10 @@ return view.extend({
 			btnToggle.disabled = busy;
 			if (!busy) {
 				if (ok) {
-					btnToggle.textContent = _('● Остановить');
+					btnToggle.textContent = _('Остановить');
 					btnToggle.className = 'iptv-btn danger';
 				} else {
-					btnToggle.textContent = _('▶ Запустить');
+					btnToggle.textContent = _('Запустить');
 					btnToggle.className = 'iptv-btn primary';
 				}
 			}
@@ -129,12 +144,12 @@ return view.extend({
 				try {
 					var r = JSON.parse(x.responseText);
 					running = !!(r.ok && r.running);
-					setStatus(running, running ? _('Работает') : _('Остановлен'));
+					setStatus(running, running ? _('Работает') : _('Стоп'));
 					offline.classList.toggle('show', !running);
 					frame.style.display = running ? 'block' : 'none';
 				} catch (e) {
 					running = false;
-					setStatus(false, _('CGI недоступен'));
+					setStatus(false, _('CGI?'));
 					offline.classList.add('show');
 					frame.style.display = 'none';
 				}
@@ -150,10 +165,9 @@ return view.extend({
 
 		function setMode(next) {
 			mode = next;
+			root.classList.toggle('mode-player', mode === 'player');
 			tabAdmin.classList.toggle('on', mode === 'admin');
 			tabPlayer.classList.toggle('on', mode === 'player');
-			btnOpen.href = mode === 'player' ? playerUrl : adminUrl;
-			btnOpen.textContent = mode === 'player' ? _('Плеер :%s').format(port) : _('Админка :%s').format(port);
 			try { history.replaceState(null, '', '#' + mode); } catch (e) {}
 			if (running) {
 				frame.style.display = 'block';
@@ -188,34 +202,19 @@ return view.extend({
 			x.send();
 		});
 
-		btnFs.addEventListener('click', function() {
-			var el = frame;
-			if (!el) return;
-			if (el.requestFullscreen) el.requestFullscreen();
-			else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
-		});
-
 		var chrome = E('div', { 'class': 'iptv-chrome' }, [
-			E('div', { 'class': 'iptv-chrome-top' }, [
-				E('div', { 'class': 'iptv-brand' }, [
-					_('IPTV Manager'),
-					E('span', {}, _('Админка, плеер и сервер в одном месте'))
-				]),
-				E('div', { 'class': 'iptv-actions' }, [statusChip, btnToggle, btnOpen, btnFs])
-			]),
+			statusChip,
 			tabs,
-			links
+			E('div', { 'class': 'iptv-actions' }, [btnToggle, moreWrap])
 		]);
 
 		setMode(mode);
 		setTimeout(refreshStatus, 300);
 		setInterval(refreshStatus, 12000);
 
-		return E('div', { 'class': 'iptv-app' }, [
-			style,
-			E('h2', { 'style': 'display:none' }, _('IPTV Manager')),
-			chrome,
-			frameWrap
-		]);
+		root.appendChild(style);
+		root.appendChild(chrome);
+		root.appendChild(frameWrap);
+		return root;
 	}
 });
