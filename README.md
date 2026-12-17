@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.22
+# IPTV Manager для OpenWrt v3.22.1
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.22** — единый корень `/usr/share/iptv-manager`, lifecycle через procd, security/CGI и catchup доведены до рабочего состояния.
+> **v3.22.1** — фикс генерации CGI (`--server`/`start` вызывались до объявления функций).
 
 ## Возможности
 

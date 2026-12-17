@@ -59,49 +59,6 @@ case "$1" in --server|start|stop|status|restart) ;; *) _auto_update ;; esac
 core_init
 
 # ==========================================
-# Обработка команд start/stop/status/restart
-# ==========================================
-case "$1" in
-    start)
-        echo "=== Запуск IPTV-сервера ==="
-        server_start
-        exit $?
-        ;;
-    stop)
-        echo "=== Остановка IPTV-сервера ==="
-        server_stop
-        exit 0
-        ;;
-    status)
-        server_status
-        exit 0
-        ;;
-    restart)
-        server_stop
-        sleep 1
-        server_start
-        exit $?
-        ;;
-    --server)
-        # Для procd init — только генерация CGI, без запуска сервера
-        generate_cgi
-        generate_player
-        generate_srv_cgi
-        exit 0
-        ;;
-esac
-
-# ==========================================
-# Загружаем остальные функции (меню, CGI-генерация, и т.д.)
-# из оригинального скрипта — пока что оставляем inline
-# TODO: вынести в lib/menu.sh и lib/cgi.sh
-# ==========================================
-
-# Здесь вставляется полный код генерации CGI, меню и т.д.
-# (из оригинального IPTV-Manager.sh, строки с generate_server_html до конца)
-# Для экономии места — это тот же код, только использует функции из модулей
-
-# ==========================================
 # Генерация server.html
 # ==========================================
 generate_server_html() {
@@ -611,6 +568,40 @@ _needs_setup() {
     fi
     return 1
 }
+
+# ==========================================
+# CLI: start/stop/status/restart/--server
+# (после определения generate_* — иначе CGI не создаётся)
+# ==========================================
+case "$1" in
+    start)
+        echo "=== Запуск IPTV-сервера ==="
+        server_start
+        exit $?
+        ;;
+    stop)
+        echo "=== Остановка IPTV-сервера ==="
+        server_stop
+        exit 0
+        ;;
+    status)
+        server_status
+        exit 0
+        ;;
+    restart)
+        server_stop
+        sleep 1
+        server_start
+        exit $?
+        ;;
+    --server)
+        # Для procd init — только генерация CGI, без запуска сервера
+        generate_cgi
+        generate_player
+        generate_srv_cgi
+        exit 0
+        ;;
+esac
 
 # ==========================================
 # Главный цикл
