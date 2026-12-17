@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==========================================
-# IPTV Manager v3.22.1 — Installer / Updater / Uninstaller
+# IPTV Manager v3.22.2 — Installer / Updater / Uninstaller
 # Usage: wget -q -O - https://raw.githubusercontent.com/whatuneeed/IPTV-Manager/main/install.sh | sh
 # Non-interactive: sh install.sh --non-interactive [--update|--uninstall]
 # ==========================================
@@ -68,6 +68,7 @@ download_files() {
     local FILES="
 luci-app-iptv-manager/root/usr/share/iptv-manager/IPTV-Manager.sh:usr/share/iptv-manager/IPTV-Manager.sh
 luci-app-iptv-manager/root/usr/share/iptv-manager/scheduler-daemon.sh:usr/share/iptv-manager/scheduler-daemon.sh
+luci-app-iptv-manager/root/usr/share/iptv-manager/generate-assets.sh:usr/share/iptv-manager/generate-assets.sh
 luci-app-iptv-manager/root/usr/share/iptv-manager/defaults.conf:usr/share/iptv-manager/defaults.conf
 luci-app-iptv-manager/root/usr/share/iptv-manager/player.html:usr/share/iptv-manager/player.html
 luci-app-iptv-manager/root/usr/share/iptv-manager/admin.html:usr/share/iptv-manager/admin.html
@@ -125,6 +126,13 @@ install_files() {
         cp "$TMP_DIR/usr/share/iptv-manager/scheduler-daemon.sh" /usr/share/iptv-manager/scheduler-daemon.sh
         chmod 755 /usr/share/iptv-manager/scheduler-daemon.sh
     }
+    [ -f "$TMP_DIR/usr/share/iptv-manager/generate-assets.sh" ] && {
+        cp "$TMP_DIR/usr/share/iptv-manager/generate-assets.sh" /usr/share/iptv-manager/generate-assets.sh
+        chmod 755 /usr/share/iptv-manager/generate-assets.sh
+    }
+    # Strip CRLF from shell scripts (never sed -i a running script)
+    find /usr/share/iptv-manager -type f \( -name '*.sh' -o -name 'IPTV-Manager.sh' \) -exec sed -i 's/\r$//' {} \; 2>/dev/null || true
+    [ -f /etc/init.d/iptv-manager ] && sed -i 's/\r$//' /etc/init.d/iptv-manager 2>/dev/null || true
     [ -f "$TMP_DIR/usr/share/iptv-manager/defaults.conf" ] && \
         cp "$TMP_DIR/usr/share/iptv-manager/defaults.conf" /usr/share/iptv-manager/defaults.conf
 
@@ -208,7 +216,22 @@ generate_and_start() {
     mkdir -p /www/iptv /www/iptv/cgi-bin /www/cgi-bin
     cp "$IPTV_DIR/playlist.m3u" /www/iptv/playlist.m3u 2>/dev/null
 
-    sh /usr/share/iptv-manager/IPTV-Manager.sh --server >/dev/null 2>&1 || true
+    if [ -x /usr/share/iptv-manager/generate-assets.sh ]; then
+        sh /usr/share/iptv-manager/generate-assets.sh || {
+            echo_error "Не удалось сгенерировать CGI"
+            return 1
+        }
+    else
+        sh /usr/share/iptv-manager/IPTV-Manager.sh --server || {
+            echo_error "Не удалось сгенерировать CGI (--server)"
+            return 1
+        }
+    fi
+    if [ ! -f /www/iptv/cgi-bin/admin.cgi ] || [ ! -f /www/iptv/admin.html ] || [ ! -f /www/iptv/player.html ]; then
+        echo_error "Файлы CGI/HTML отсутствуют в /www/iptv"
+        ls -la /www/iptv /www/iptv/cgi-bin 2>/dev/null || true
+        return 1
+    fi
     echo_success "CGI сгенерированы"
 
     /etc/init.d/iptv-manager enable 2>/dev/null
@@ -223,11 +246,14 @@ generate_and_start() {
     [ -f "$IPTV_DIR/defaults.conf" ] && . "$IPTV_DIR/defaults.conf"
     port="${IPTV_PORT:-8082}"
 
-    if wget -q --timeout=3 -O /dev/null "http://127.0.0.1:${port}/" 2>/dev/null; then
+    if wget -q --timeout=3 -O /dev/null "http://127.0.0.1:${port}/" 2>/dev/null \
+       && wget -q --timeout=3 -O /dev/null "http://127.0.0.1:${port}/cgi-bin/admin.cgi?action=health" 2>/dev/null; then
         echo_success "Сервер запущен: http://$LAN_IP:$port"
     else
-        echo_info "Сервер не запустился сразу. Через 10 сек:"
-        echo_info "  /etc/init.d/iptv-manager start"
+        echo_error "Сервер или admin.cgi не отвечает"
+        echo_info "  /etc/init.d/iptv-manager restart"
+        echo_info "  sh /usr/share/iptv-manager/generate-assets.sh"
+        return 1
     fi
 }
 
@@ -275,7 +301,7 @@ do_install() {
     [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
-    echo -e "  ${GREEN}IPTV Manager v3.22.1 установлен!${NC}"
+    echo -e "  ${GREEN}IPTV Manager v3.22.2 установлен!${NC}"
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
     echo -e "  Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
     echo -e "  Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
@@ -320,7 +346,7 @@ read_choice() {
 }
 
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
-echo -e "     ${GREEN}IPTV Manager v3.22.1${NC}"
+echo -e "     ${GREEN}IPTV Manager v3.22.2${NC}"
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
 
 if is_installed; then

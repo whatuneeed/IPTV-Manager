@@ -69,7 +69,7 @@ jobs:
             fi
             echo "OK: $mod"
           done
-          for f in defaults.conf player.html admin.html scheduler-daemon.sh vendor/hls.min.js; do
+          for f in defaults.conf player.html admin.html scheduler-daemon.sh generate-assets.sh vendor/hls.min.js; do
             if [ ! -f "$BASE/$f" ]; then
               echo "MISSING: $BASE/$f"
               exit 1

@@ -29,9 +29,8 @@ for _mod in "$IPTV_MANAGER_DIR/lib/core.sh" \
 done
 unset _mod
 
-# Strip BOM and CRLF при запуске
-SELF="$0"
-if [ -f "$SELF" ]; then sed -i '1s/^\xef\xbb\xbf//;s/\r$//' "$SELF" 2>/dev/null; fi
+# NOTE: never sed -i this script while it is running — BusyBox ash then
+# hits EOF and skips the rest (including --server CGI generation).
 
 # Auto-update on startup (full tree via install.sh)
 _auto_update() {
@@ -596,10 +595,14 @@ case "$1" in
         ;;
     --server)
         # Для procd init — только генерация CGI, без запуска сервера
-        generate_cgi
-        generate_player
-        generate_srv_cgi
-        exit 0
+        if [ -f "$IPTV_MANAGER_HOME/generate-assets.sh" ]; then
+            sh "$IPTV_MANAGER_HOME/generate-assets.sh"
+        else
+            generate_cgi
+            generate_player
+            generate_srv_cgi
+        fi
+        exit $?
         ;;
 esac
 

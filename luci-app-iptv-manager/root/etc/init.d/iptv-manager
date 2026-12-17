@@ -22,8 +22,9 @@ HTTPD_PID="/var/run/iptv-httpd.pid"
 IPTV_PORT="${IPTV_PORT:-8082}"
 
 _generate_assets() {
-    # Must be a subprocess — sourcing IPTV-Manager.sh calls exit
-    if [ -x "$IPTV_MANAGER" ] || [ -f "$IPTV_MANAGER" ]; then
+    if [ -f "$IPTV_MANAGER_HOME/generate-assets.sh" ]; then
+        sh "$IPTV_MANAGER_HOME/generate-assets.sh" >/dev/null 2>&1 || true
+    elif [ -f "$IPTV_MANAGER" ]; then
         sh "$IPTV_MANAGER" --server >/dev/null 2>&1 || true
     fi
 }

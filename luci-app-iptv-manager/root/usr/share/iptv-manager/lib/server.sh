@@ -7,24 +7,19 @@
 _prepare_www() {
     mkdir -p "$WWW_DIR" "$CGI_DIR" /www/cgi-bin || { log_error "Failed to create directories"; return 1; }
 
-    if [ -f "$IPTV_MANAGER_HOME/admin.html" ]; then
-        cp "$IPTV_MANAGER_HOME/admin.html" "$WWW_DIR/admin.html" 2>/dev/null || true
-    elif [ -f /www/luci-static/resources/view/iptv-manager/admin.html ]; then
-        cp /www/luci-static/resources/view/iptv-manager/admin.html "$WWW_DIR/admin.html" 2>/dev/null || true
-    fi
-
     if [ -f "$PLAYLIST_FILE" ]; then
         cp "$PLAYLIST_FILE" "$WWW_DIR/playlist.m3u" || { log_error "Failed to copy playlist"; return 1; }
     else
         echo "#EXTM3U" > "$WWW_DIR/playlist.m3u"
     fi
 
-    # Symlink EPG for clients expecting /epg.xml
-    ln -sf "$CGI_DIR/epg.cgi" "$WWW_DIR/epg.xml" 2>/dev/null || true
-
-    generate_cgi
-    generate_player
-    generate_srv_cgi
+    if [ -f "${IPTV_MANAGER_HOME:-/usr/share/iptv-manager}/generate-assets.sh" ]; then
+        sh "${IPTV_MANAGER_HOME:-/usr/share/iptv-manager}/generate-assets.sh" || return 1
+    else
+        generate_cgi
+        generate_player
+        generate_srv_cgi
+    fi
 }
 
 # Запустить HTTP-сервер (procd)
