@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.28
+# IPTV Manager для OpenWrt v3.28.1
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.28** — `playlist_proxy` для link-mode плеера без CORS; бэкап на Обзоре; Telegram без спама; TV-клавиши.
+> **v3.28.1** — reload админки после обновления; плюс v3.28 (proxy, бэкап, Telegram, TV-keys).
 
 ## Возможности
 
@@ -171,6 +171,9 @@ opkg install luci-app-iptv-manager_3.28-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.28.1
+- Fix: админка перезагружается после обновления (`ok` до restart uhttpd; poll `ontimeout`)
 
 ### v3.28
 - `playlist_proxy.cgi` / `epg_proxy.cgi`: stream без записи на flash (link-mode плеер без CORS)

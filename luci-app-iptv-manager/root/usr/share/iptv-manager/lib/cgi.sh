@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.28 (API only)
+# IPTV Manager Admin CGI — v3.28.1 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.28"
+CUR_VER="3.28.1"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -649,9 +649,10 @@ if [ -n "$ACTION" ]; then
                 if sh /tmp/iptv-install.sh --non-interactive --update; then
                   [ -f /usr/share/iptv-manager/generate-assets.sh ] && \
                     sh /usr/share/iptv-manager/generate-assets.sh || true
-                  /etc/init.d/iptv-manager restart 2>/dev/null || true
+                  # Mark done BEFORE restart — restart kills this shell
                   echo "OK"
                   echo "ok" > "$ST"
+                  /etc/init.d/iptv-manager restart 2>/dev/null || true
                 else
                   echo "ERROR: install.sh failed"
                   echo "error" > "$ST"
@@ -687,8 +688,8 @@ if [ -n "$ACTION" ]; then
                 sh /tmp/iptv-install.sh --non-interactive --update
                 [ -f /usr/share/iptv-manager/generate-assets.sh ] && \
                   sh /usr/share/iptv-manager/generate-assets.sh || true
-                /etc/init.d/iptv-manager start 2>/dev/null
                 echo "ok" > "$ST"
+                /etc/init.d/iptv-manager start 2>/dev/null
               } >"$LOG" 2>&1
             ) </dev/null >/dev/null 2>&1 &
             sleep 1; exit 0 ;;

@@ -867,22 +867,37 @@ function doRestore(inp){
   x.onerror=function(){inp.value='';toast('Ошибка загрузки бэкапа','err')};
   x.send(f);
 }
+function _updInfo(msg){
+  var info=document.getElementById('up-info');
+  if(info)info.textContent=msg;
+}
+function _updReload(msg,kind){
+  toast(msg,kind||'ok');
+  _updInfo(msg+' · перезагрузка…');
+  setTimeout(function(){location.reload()},1500);
+}
 function pollUpdateDone(tries){
   tries=tries||0;
-  if(tries>24){toast('Таймаут ожидания. Смотрите /tmp/iptv-update.log','warn');setTimeout(function(){location.reload()},2000);return}
+  // ~2 min: server restarts mid-update, requests often time out
+  if(tries>40){_updReload('Таймаут ожидания — обновляю страницу','warn');return}
+  _updInfo('Идёт обновление… ('+(tries+1)+')');
   var x=new XMLHttpRequest();
   x.open('POST',API,true);setApiHeaders(x);x.timeout=5000;
+  var again=function(){setTimeout(function(){pollUpdateDone(tries+1)},2500)};
   x.onload=function(){
     try{
       var r=JSON.parse(x.responseText);
-      var info=document.getElementById('up-info');
-      if(info)info.textContent='Статус: '+(r.state||'?')+(r.log?' · '+r.log:'');
-      if(r.state==='ok'){toast('Обновление завершено','ok');setTimeout(function(){location.reload()},2000);return}
-      if(r.state==='error'){toast('Ошибка обновления — /tmp/iptv-update.log','err');return}
+      var st=r.state||'';
+      _updInfo('Статус: '+st+(r.log?' · '+r.log:''));
+      if(st==='ok'){_updReload('Обновление завершено','ok');return}
+      if(st==='error'){toast('Ошибка обновления — /tmp/iptv-update.log','err');_updInfo('Ошибка — см. /tmp/iptv-update.log');return}
+      // idle after we started = status lost but service is back
+      if(st==='idle'&&tries>3){_updReload('Сервис снова доступен','ok');return}
     }catch(e){}
-    setTimeout(function(){pollUpdateDone(tries+1)},2500);
+    again();
   };
-  x.onerror=function(){setTimeout(function(){pollUpdateDone(tries+1)},3000)};
+  x.onerror=again;
+  x.ontimeout=again;
   x.send('action=update_status&');
 }
 function doUpdateKeep(){
@@ -890,8 +905,7 @@ function doUpdateKeep(){
   act('auto_update_keep','',function(r){
     if(r.status!=='ok'){toast(r.message||'Не удалось запустить обновление','err');return}
     toast(r.message||'Обновление запущено...','ok');
-    var info=document.getElementById('up-info');
-    if(info)info.textContent='Идёт обновление…';
+    _updInfo('Идёт обновление…');
     setTimeout(function(){pollUpdateDone(0)},3000);
   });
 }
