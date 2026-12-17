@@ -23,8 +23,6 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;bac
 .h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .h-brand h1{font-size:20px;font-weight:650;letter-spacing:-.02em}
 .h-brand p{color:var(--text3);font-size:12px;margin-top:2px}
-.tt{background:transparent;border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;color:var(--text2)}
-.tt:hover{background:var(--hover-bg);color:var(--text)}
 .status{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px;font-size:12px;color:var(--text2)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:none;border:0;border-radius:0;padding:0;font-size:12px;color:var(--text2);box-shadow:none}
 .chip b{color:var(--text);font-weight:600}
@@ -54,9 +52,12 @@ body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;bac
 .b:disabled{opacity:.5;cursor:not-allowed}
 .bp{background:var(--primary);color:#fff;border-color:var(--primary)}.bp:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
 .bd{background:transparent;border-color:var(--danger);color:var(--danger)}.bd:hover:not(:disabled){background:var(--danger);color:#fff}
-.bs{background:transparent;border:1px solid var(--border);color:var(--text)}.bs:hover:not(:disabled){background:var(--hover-bg)}
-.bo{background:transparent;border:1px solid var(--border);color:var(--text)}.bo:hover{background:var(--hover-bg)}
+.bo{background:transparent;border:1px solid var(--border);color:var(--text)}.bo:hover:not(:disabled){background:var(--hover-bg)}
 .bsm{padding:6px 10px;font-size:12px}
+.chk{display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2);cursor:pointer}
+.chk input{margin-top:2px;flex-shrink:0}
+.sec-danger .sec-title{color:var(--danger)}
+.inline-actions{display:inline-flex;gap:6px;margin-left:8px;vertical-align:middle}
 .bg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
 .quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
 .quick .b{width:auto}
@@ -126,6 +127,8 @@ body.embed .tb .t{margin-bottom:0}
 details.adv{margin-top:4px;border-top:1px solid var(--border);padding-top:12px}
 details.adv summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);list-style:none}
 details.adv summary::-webkit-details-marker{display:none}
+details.adv summary::before{content:'▸';display:inline-block;width:1em;color:var(--text3);transition:transform .12s}
+details.adv[open] summary::before{transform:rotate(90deg)}
 details.adv summary:hover{color:var(--text)}
 details.adv[open] summary{margin-bottom:10px;color:var(--text)}
 </style>
@@ -156,9 +159,9 @@ details.adv[open] summary{margin-bottom:10px;color:var(--text)}
   <h2>Быстрый старт</h2>
   <p>URL плейлиста. По умолчанию — только ссылка, без копии на роутере.</p>
   <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="https://…/playlist.m3u"></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-cache" checked> Не скачивать на роутер</label>
+  <label class="chk"><input type="checkbox" id="ob-cache" checked> <span>Не скачивать на роутер</span></label>
   <div class="fg"><label>URL EPG (необязательно)</label><input type="url" id="ob-epg" placeholder="https://…/epg.xml"></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-epg-cache" checked> EPG тоже не скачивать</label>
+  <label class="chk"><input type="checkbox" id="ob-epg-cache" checked> <span>EPG тоже не скачивать</span></label>
   <div class="bg">
     <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Сохранить</button>
   </div>
@@ -188,9 +191,9 @@ details.adv[open] summary{margin-bottom:10px;color:var(--text)}
     <button type="button" class="b bp" id="ov-ref-pl" onclick="quickRefresh('playlist')">Обновить плейлист</button>
     <button type="button" class="b bo" id="ov-ref-epg" onclick="quickRefresh('epg')">Обновить EPG</button>
     <button type="button" class="b bo" id="ov-check-link" onclick="checkLinkSources()">Проверить источник</button>
-    <button type="button" class="b bo" onclick="window.open('/player.html','_blank')">Плеер</button>
   </div>
   <div class="row-meta">
+    <button type="button" class="linkish" onclick="window.open('/player.html','_blank')">Открыть плеер</button>
     <button type="button" class="linkish" onclick="doBackup()">Скачать настройки</button>
     <button type="button" class="linkish" onclick="document.getElementById('ov-restore').click()">Восстановить</button>
     <input type="file" id="ov-restore" accept=".tar.gz,.tgz,application/gzip" style="display:none" onchange="doRestore(this)">
@@ -237,8 +240,8 @@ details.adv[open] summary{margin-bottom:10px;color:var(--text)}
   <div class="fg"><label>Название</label><input type="text" id="pl-name" placeholder="Мой плейлист"></div>
   <div class="bg"><button type="button" class="b bo bsm" id="pl-name-btn" onclick="setPlName()">Сохранить имя</button></div>
   <hr>
-  <div class="fg"><label>URL</label><input type="url" id="pl-u" placeholder="https://…/playlist.m3u"><div class="hint">Проектор: http://IP:8082/playlist.m3u</div></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="pl-cache" checked> <span>Не скачивать на роутер (302). Каналы/merge на роутере — только без галочки.</span></label>
+  <div class="fg"><label>URL</label><input type="url" id="pl-u" placeholder="https://…/playlist.m3u"><div class="hint">Клиентам: http://IP:8082/playlist.m3u</div></div>
+  <label class="chk"><input type="checkbox" id="pl-cache" checked> <span>Не скачивать на роутер (302). Каналы/merge на роутере — только без галочки.</span></label>
   <div id="pl-link-note" class="hint" style="display:none;margin-bottom:10px">Ссылка: M3U у источника, локально не хранится.</div>
   <div class="bg">
     <button type="button" class="b bp" id="pl-apply-btn" onclick="setPlUrl()">Применить</button>
@@ -260,14 +263,17 @@ details.adv[open] summary{margin-bottom:10px;color:var(--text)}
 <div class="pn" id="p-epg">
   <h2>EPG</h2>
   <div class="fg"><label>URL (XMLTV)</label><input type="url" id="epg-u" placeholder="https://…/epg.xml"><div class="hint">Клиент: http://IP:8082/epg.xml</div></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="epg-cache" checked> <span>Не скачивать на роутер (302). Таблица «сейчас» — только при локальном кеше.</span></label>
+  <label class="chk"><input type="checkbox" id="epg-cache" checked> <span>Не скачивать на роутер (302). Таблица «сейчас» — только при локальном кеше.</span></label>
   <div id="epg-link-note" class="hint" style="display:none;margin-bottom:10px">Ссылка: EPG у источника, на роутере пусто.</div>
   <div class="bg">
     <button type="button" class="b bp" id="epg-apply-btn" onclick="setEpgUrl()">Применить</button>
     <button type="button" class="b bo" id="epg-refresh-btn" onclick="quickRefresh('epg')">Обновить сейчас</button>
   </div>
   <hr>
-  <h3>Сейчас в эфире <button type="button" class="b bsm bo" onclick="loadEpgTable()">Обновить</button></h3>
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 8px;flex-wrap:wrap">
+    <h3 style="margin:0">Сейчас в эфире</h3>
+    <button type="button" class="b bsm bo" onclick="loadEpgTable()">Обновить таблицу</button>
+  </div>
   <div style="overflow-x:auto"><table class="epg-t"><thead><tr><th>Время</th><th>Канал</th><th>Передача</th></tr></thead><tbody id="epg-tb"></tbody></table></div>
 </div>
 
@@ -298,7 +304,7 @@ details.adv[open] summary{margin-bottom:10px;color:var(--text)}
     <div class="sec-title">Telegram</div>
     <div class="fg"><label>Bot token</label><input type="text" id="tg-token" placeholder="123:ABC…"></div>
     <div class="fg"><label>Chat ID</label><input type="text" id="tg-chat" placeholder="-100…"></div>
-    <div class="fg"><label><input type="checkbox" id="tg-en"> Включить</label></div>
+    <label class="chk"><input type="checkbox" id="tg-en"> <span>Включить уведомления</span></label>
     <div class="bg"><button type="button" class="b bp bsm" onclick="saveTelegram()">Сохранить</button><button type="button" class="b bo bsm" onclick="testTelegram()">Тест</button></div>
   </div>
 
@@ -307,15 +313,19 @@ details.adv[open] summary{margin-bottom:10px;color:var(--text)}
     <div id="sys-info" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
     <div class="bg">
       <button type="button" class="b bp bsm" onclick="doUpdateKeep()">Обновить</button>
-      <button type="button" class="b bo bsm" onclick="checkUpdate()">Проверить</button>
+      <button type="button" class="b bo bsm" onclick="checkUpdate()">Проверить обновления</button>
       <button type="button" class="b bo bsm" onclick="doBackup()">Бэкап</button>
     </div>
     <div id="up-info" style="font-size:12px;color:var(--text3);margin-top:8px"></div>
-    <div class="row-meta" style="margin-top:14px">
+  </div>
+
+  <div class="sec sec-danger">
+    <div class="sec-title">Опасно</div>
+    <div class="row-meta" style="margin-top:0">
       <button type="button" class="linkish" style="color:var(--danger)" onclick="factoryReset()">Сброс настроек</button>
       <button type="button" class="linkish" style="color:var(--danger)" onclick="doFullUninstall()">Удалить с роутера</button>
     </div>
-    <div class="hint" style="margin-top:8px">Удаление: модули, /etc/iptv, LuCI, /tmp/iptv-*, init — без остатка.</div>
+    <div class="hint" style="margin-top:8px">Удаление снимает модули, /etc/iptv, LuCI-пункт, /tmp/iptv-* и init — без остатка.</div>
   </div>
 </div>
 
@@ -752,7 +762,7 @@ function saveSched(){
 function loadRaw(){
   var el=document.getElementById('pl-r');if(!el)return;
   if(isLinkMode()){
-    el.value='# Режим ссылки (редирект)\n# Локальный M3U не хранится.\n# Источник: '+(cfg.purl||'—')+'\n# Проектор: '+baseOrigin+'/playlist.m3u\n';
+    el.value='# Режим ссылки (редирект)\n# Локальный M3U не хранится.\n# Источник: '+(cfg.purl||'—')+'\n# Клиентам: '+baseOrigin+'/playlist.m3u\n';
     return;
   }
   var x=new XMLHttpRequest();x.open('GET','/playlist.m3u',true);
@@ -837,7 +847,7 @@ function loadChannels(){
   if(isLinkMode()){
     channels=[];
     var tb=document.getElementById('ch-tb');
-    if(tb)tb.innerHTML='<tr><td colspan="7"><div class="empty-hint"><b>Режим ссылки</b><br>Список каналов у источника. Смотрите во вкладке «Плеер» или на проекторе.</div></td></tr>';
+    if(tb)tb.innerHTML='<tr><td colspan="7"><div class="empty-hint"><b>Режим ссылки</b><br>Список каналов у источника. Смотрите во вкладке «Плеер» или в клиенте по URL плейлиста.</div></td></tr>';
     updateOnboard();applyLinkModeUi();refreshStatus();loadRaw();
     return;
   }

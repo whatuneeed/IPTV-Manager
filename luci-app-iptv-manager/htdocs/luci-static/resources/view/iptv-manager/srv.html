@@ -3,46 +3,68 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Сервер</title>
+<title>IPTV Server</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#1c1f26;--text2:#5a6370;--border:#e3e6eb;--primary:#2f6fed;--primary-h:#2459c9;--danger:#c62828;--success:#1a7f37;--hover:#eef0f3}
+[data-theme="dark"]{--bg:#0e1218;--card:#161c26;--text:#e7ecf3;--text2:#9aa6b5;--border:#2a3341;--primary:#4d8dff;--primary-h:#3b7aef;--danger:#ff6b6b;--success:#3dd68c;--hover:#1e2633}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.c{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:24px;max-width:360px;width:100%;text-align:center}
+h1{font-size:16px;font-weight:650;margin-bottom:10px}
+#s{font-size:14px;color:var(--text2);margin:12px 0 16px;min-height:20px}
+.bg{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.b{padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent}
+.b:disabled{opacity:.5;cursor:not-allowed}
+.bp{background:var(--primary);border-color:var(--primary);color:#fff}
+.bp:hover:not(:disabled){background:var(--primary-h)}
+.bd{background:transparent;border-color:var(--danger);color:var(--danger)}
+.bd:hover:not(:disabled){background:var(--danger);color:#fff}
+.hint{margin-top:14px;font-size:12px;color:var(--text2)}
+</style>
 </head>
 <body>
-<div class="c" style="background:var(--card,#fff);border-radius:8px;padding:24px;border:1px solid var(--border,#e0e0e0);text-align:center;max-width:400px;margin:20px auto">
-<h2>Сервер</h2>
-<div id="s" class="s" style="font-size:15px;margin:12px 0;min-height:20px">Проверка...</div>
-<button id="go" class="b g" style="display:inline-block;padding:8px 16px;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;margin:6px;background:#1e8e3e">Запустить</button>
-<button id="off" class="b r" style="display:inline-block;padding:8px 16px;border:none;border-radius:6px;font-size:14px;font-weight:600;cursor:pointer;color:#fff;margin:6px;background:#d93025">Остановить</button>
+<div class="c">
+<h1>IPTV Server</h1>
+<div id="s">Проверка…</div>
+<div class="bg">
+<button type="button" class="b bp" id="go">Запустить</button>
+<button type="button" class="b bd" id="off">Остановить</button>
+</div>
+<p class="hint">Основной UI — Services → IPTV Manager</p>
 </div>
 <script>
+(function(){
+  try{
+    var q=new URLSearchParams(location.search);
+    var dark=q.get('theme')==='dark'||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if(dark)document.documentElement.setAttribute('data-theme','dark');
+  }catch(e){}
+})();
 var s=document.getElementById('s'),go=document.getElementById('go'),off=document.getElementById('off');
+function setOk(on){
+  s.textContent=on?'● Работает':'○ Стоп';
+  s.style.color=on?'var(--success)':'var(--text2)';
+  go.disabled=!!on;go.textContent=on?'Работает':'Запустить';
+  off.disabled=!on;off.textContent='Остановить';
+}
 function chk(){
   var x=new XMLHttpRequest();
-  x.open('GET','srv.cgi?action=status',true);
-  x.onload=function(){
-    try{
-      var r=JSON.parse(x.responseText);
-      if(r.running){s.textContent='\u25cf Запущен';s.style.color='#22c55e';go.textContent='\u2713 Работает';go.disabled=true;off.disabled=false}
-      else{s.textContent='\u25cb Остановлен';s.style.color='#888';go.textContent='Запустить';go.disabled=false;off.disabled=true}
-    }catch(e){}
-  };
-  x.onerror=x.ontimeout=function(){
-    s.textContent='\u25cb Остановлен';s.style.color='#888';go.textContent='Запустить';go.disabled=false;off.disabled=true
-  };
+  x.open('GET','srv.cgi?action=status',true);x.timeout=4000;
+  x.onload=function(){try{var r=JSON.parse(x.responseText);setOk(!!r.running)}catch(e){setOk(false)}};
+  x.onerror=x.ontimeout=function(){setOk(false)};
   x.send();
 }
 function act(a){
   go.disabled=true;off.disabled=true;
-  if(a==='start'){go.textContent='Запуск...';s.textContent='Запуск сервера...'}
-  else{off.textContent='Остановка...';s.textContent='Остановка сервера...'}
+  s.textContent=a==='start'?'Запуск…':'Остановка…';
   var x=new XMLHttpRequest();
   x.open('GET','srv.cgi?action='+a,true);x.timeout=15000;
-  x.onload=function(){
-    if(a==='start'){s.textContent='Запущен! Подождите...';setTimeout(function(){location.reload()},8000)}
-    else{s.textContent='Сервер остановлен!';setTimeout(function(){location.reload()},3000)}
-  };
-  x.onerror=x.ontimeout=function(){setTimeout(chk,5000)};
+  x.onload=x.onerror=x.ontimeout=function(){setTimeout(chk,a==='start'?2500:1200)};
   x.send();
 }
-go.onclick=function(){act('start')};off.onclick=function(){act('stop')};chk();
+go.onclick=function(){act('start')};
+off.onclick=function(){act('stop')};
+chk();
 </script>
 </body>
 </html>

@@ -19,9 +19,9 @@ body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,
 #topbar.tools-open .tools{display:flex}
 #topbar input{flex:1;padding:7px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px;min-width:80px}
 #topbar input:focus{outline:none;border-color:var(--accent)}
-#topbar button{padding:7px 10px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:12px;white-space:nowrap}
-.btn-play{background:var(--accent);color:#fff}.btn-play:hover{background:var(--accent2)}
-.btn-icon{background:var(--hover);color:var(--text2);min-width:34px}.btn-icon:hover{background:var(--border);color:var(--text)}
+#topbar button{padding:7px 10px;border:1px solid transparent;border-radius:7px;font-weight:600;cursor:pointer;font-size:12px;white-space:nowrap}
+.btn-play{background:var(--accent);color:#fff;border-color:var(--accent)}.btn-play:hover{background:var(--accent2);border-color:var(--accent2)}
+.btn-icon{background:transparent;border-color:var(--border);color:var(--text2);min-width:34px}.btn-icon:hover{background:var(--hover);color:var(--text)}
 .link-badge{display:none;align-items:center;gap:4px;font-size:11px;color:var(--text3);background:none;border:0;border-radius:0;padding:0;white-space:nowrap}
 .link-badge.on{display:inline-flex}
 .more-wrap{position:relative;margin-left:auto}
@@ -88,10 +88,11 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 #remote-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.95);z-index:300;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
 #remote-overlay.show{display:flex}
 #remote-overlay .remote-title{font-size:14px;color:var(--text3)}
-.remote-btn{width:96px;height:96px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:28px;cursor:pointer}
+.remote-btn{width:88px;height:88px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:22px;font-weight:700;cursor:pointer;letter-spacing:.02em}
 .remote-btn:hover{background:var(--accent2)}
-.remote-row{display:flex;gap:24px;align-items:center}
-.remote-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--text3);font-size:24px;cursor:pointer}
+.remote-row{display:flex;gap:20px;align-items:center}
+.remote-close{position:absolute;top:16px;right:16px;background:none;border:1px solid var(--border);border-radius:7px;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer;padding:6px 10px}
+.remote-close:hover{background:var(--hover);color:var(--text)}
 .epg-ch-row{display:flex;gap:4px;margin-bottom:4px;align-items:stretch}
 .epg-ch-label{width:100px;flex-shrink:0;padding:6px 8px;font-size:11px;font-weight:600;color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-right:2px solid var(--border)}
 .epg-programs{flex:1;display:flex;gap:2px;overflow-x:auto}
@@ -130,7 +131,7 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 <span class="link-badge" id="link-badge">ссылка</span>
 <div class="tools" id="tools">
 <input type="text" id="url-in" placeholder="URL потока или M3U…">
-<button class="btn-play" onclick="handleUrl()">Play</button>
+<button class="btn-play" onclick="handleUrl()">Пуск</button>
 </div>
 <button class="btn-icon" onclick="toggleFs()" title="Полный экран">⛶</button>
 <div class="more-wrap">
@@ -165,22 +166,22 @@ video.ar-auto{width:auto;height:auto;max-width:100%;max-height:100%}
 <div id="epg-grid-body"></div>
 </div>
 <div id="remote-overlay">
-<button class="remote-close" onclick="toggleRemote()">✕</button>
+<button class="remote-close" type="button" onclick="toggleRemote()">Закрыть</button>
 <div class="remote-title">Пульт — текущий канал: <span id="remote-ch-name">—</span></div>
 <div class="remote-row">
-<button class="remote-btn" onclick="remoteAction('vol-up')" title="Громкость +">🔊</button>
+<button class="remote-btn" type="button" onclick="remoteAction('vol-up')" title="Громкость +">Vol+</button>
 </div>
 <div class="remote-row">
-<button class="remote-btn" onclick="remoteAction('up')" title="Канал ▲">▲</button>
+<button class="remote-btn" type="button" onclick="remoteAction('up')" title="Канал ▲">Ch+</button>
 </div>
 <div class="remote-row">
-<button class="remote-btn" onclick="remoteAction('play')" title="Пауза/Play">⏯</button>
+<button class="remote-btn" type="button" onclick="remoteAction('play')" title="Пауза / пуск">II / ▶</button>
 </div>
 <div class="remote-row">
-<button class="remote-btn" onclick="remoteAction('down')" title="Канал ▼">▼</button>
+<button class="remote-btn" type="button" onclick="remoteAction('down')" title="Канал ▼">Ch−</button>
 </div>
 <div class="remote-row">
-<button class="remote-btn" onclick="remoteAction('vol-down')" title="Громкость −">🔉</button>
+<button class="remote-btn" type="button" onclick="remoteAction('vol-down')" title="Громкость −">Vol−</button>
 </div>
 </div>
 <div id="error">
@@ -516,7 +517,7 @@ function loadChannelsFromRemote(url, viaProxy){
             loadChannelsFromRemote(window.location.origin+'/cgi-bin/playlist_proxy.cgi',true);
             return;
         }
-        chList.innerHTML='<div id="empty">Не удалось загрузить плейлист. Проектор: <code style="font-size:11px">'+window.location.origin+'/playlist.m3u</code></div>';
+        chList.innerHTML='<div id="empty">Не удалось загрузить плейлист.<br>URL для клиентов: <code style="font-size:11px">'+window.location.origin+'/playlist.m3u</code></div>';
     };
     x.send();
 }
