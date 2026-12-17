@@ -1,6 +1,6 @@
 #!/bin/sh
 # ==========================================
-# IPTV Manager v3.30.3 — Installer / Updater / Uninstaller
+# IPTV Manager v3.31 — Installer / Updater / Uninstaller
 # Usage: wget -q -O - https://raw.githubusercontent.com/whatuneeed/IPTV-Manager/main/install.sh | sh
 # Non-interactive: sh install.sh --non-interactive [--update|--uninstall]
 # ==========================================
@@ -291,24 +291,18 @@ generate_and_start() {
     fi
 }
 
-full_uninstall() {
-    echo_step "Полное удаление IPTV Manager"
-    if [ "$NONINTERACTIVE" -ne 1 ]; then
-        echo -ne "${YELLOW}Удалить IPTV Manager полностью? (y/N): ${NC}"
-        read ans </dev/tty 2>/dev/null || ans="n"
-        case "$ans" in y|Y) ;; *) echo_info "Отмена"; return ;; esac
-    fi
-
-    echo_info "Остановка сервисов..."
-    /etc/init.d/iptv-manager stop 2>/dev/null
+# Thorough purge — used by CLI and admin CGI
+iptv_purge_all() {
+    /etc/init.d/iptv-manager stop 2>/dev/null || true
     kill "$(pgrep -f 'uhttpd.*8082')" 2>/dev/null || true
     kill "$(pgrep -f 'iptv-scheduler')" 2>/dev/null || true
     kill "$(pgrep -f 'iptv-watchdog')" 2>/dev/null || true
+    kill "$(pgrep -f 'scheduler-daemon')" 2>/dev/null || true
     sleep 1
 
-    echo_info "Удаление файлов..."
+    # Package / runtime
     rm -rf /usr/share/iptv-manager
-    rm -rf "$IPTV_DIR"
+    rm -rf /etc/iptv
     rm -rf /www/iptv
     rm -rf /www/luci-static/resources/view/iptv-manager
     rm -f /usr/share/luci/menu.d/luci-app-iptv-manager.json
@@ -316,11 +310,40 @@ full_uninstall() {
     rm -f /www/cgi-bin/srv.cgi /www/cgi-bin/srv.html
     rm -f /etc/init.d/iptv-manager
     rm -f /etc/uci-defaults/99-luci-iptv-manager
-    rm -f /etc/config/iptv_uhttpd
-    rm -f /var/run/iptv-httpd.pid /var/run/iptv-scheduler.pid
+    rm -f /etc/config/iptv_uhttpd /etc/config/iptv
+
+    # Binaries / hooks
     rm -f /usr/bin/iptv-watchdog.sh /usr/bin/iptv
-    sed -i '/iptv-watchdog/d' /etc/rc.local 2>/dev/null || true
-    /etc/init.d/rpcd restart 2>/dev/null
+    sed -i '/iptv-watchdog/d;/iptv-manager/d;/iptv-scheduler/d' /etc/rc.local 2>/dev/null || true
+
+    # PIDs / temp / leftover junk
+    rm -f /var/run/iptv-httpd.pid /var/run/iptv-scheduler.pid
+    rm -rf /tmp/iptv-restore-* 2>/dev/null || true
+    rm -f /tmp/iptv-* /tmp/epg-dl.tmp /tmp/rf_tmp 2>/dev/null || true
+    rm -f /tmp/iptv-epg.xml /tmp/iptv-epg.xml.gz /tmp/iptv-blocked-* 2>/dev/null || true
+
+    # opkg residue (if installed as .ipk)
+    rm -f /usr/lib/opkg/info/luci-app-iptv-manager.* 2>/dev/null || true
+    rm -rf /usr/lib/opkg/info/luci-app-iptv-manager 2>/dev/null || true
+
+    # LuCI caches so menu disappears
+    rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* /tmp/luci-*cache* 2>/dev/null || true
+
+    uci -q delete iptv 2>/dev/null || true
+    uci -q commit iptv 2>/dev/null || true
+    /etc/init.d/rpcd restart 2>/dev/null || true
+}
+
+full_uninstall() {
+    echo_step "Полное удаление IPTV Manager"
+    if [ "$NONINTERACTIVE" -ne 1 ]; then
+        echo -ne "${YELLOW}Удалить IPTV Manager полностью (с подчисткой)? (y/N): ${NC}"
+        read ans </dev/tty 2>/dev/null || ans="n"
+        case "$ans" in y|Y) ;; *) echo_info "Отмена"; return ;; esac
+    fi
+
+    echo_info "Остановка и подчистка..."
+    iptv_purge_all
     echo_success "IPTV Manager полностью удалён"
 }
 
@@ -335,7 +358,7 @@ do_install() {
     [ -z "$LAN_IP" ] && LAN_IP="192.168.1.1"
     echo ""
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
-    echo -e "  ${GREEN}IPTV Manager v3.30.3 установлен!${NC}"
+    echo -e "  ${GREEN}IPTV Manager v3.31 установлен!${NC}"
     echo -e "${GREEN}══════════════════════════════════════════${NC}"
     echo -e "  Админка: ${CYAN}http://$LAN_IP:8082/cgi-bin/admin.cgi${NC}"
     echo -e "  Плеер: ${CYAN}http://$LAN_IP:8082/player.html${NC}"
@@ -380,7 +403,7 @@ read_choice() {
 }
 
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
-echo -e "     ${GREEN}IPTV Manager v3.30.3${NC}"
+echo -e "     ${GREEN}IPTV Manager v3.31${NC}"
 echo -e "${GREEN}══════════════════════════════════════════${NC}"
 
 if is_installed; then

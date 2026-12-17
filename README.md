@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.30.3
+# IPTV Manager для OpenWrt v3.31
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.30.3** — тема только от LuCI, без переключателя.
+> **v3.31** — полное удаление с роутера (админка / CLI) с подчисткой мусора.
 
 ## Возможности
 
@@ -168,9 +168,13 @@ opkg install luci-app-iptv-manager_3.30.3-*.ipk
 
 **Сброс настроек:** админка → Сброс, или удалите `/etc/iptv/*` (кроме необходимости) и перезапустите сервис.
 
-**Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
+**Полное удаление:** Настройки → «Удалить с роутера», или `sh install.sh --non-interactive --uninstall`, или `iptv` → Удалить.
 
 ## История
+
+### v3.31
+- Админка: «Удалить с роутера»; purge модули, /etc/iptv, LuCI, /tmp/iptv-*, luci cache
+- CLI: `iptv_purge_all` в install.sh
 
 ### v3.30.3
 - Theme: no toggle; auto from LuCI via `?theme=` (stronger dark detect)

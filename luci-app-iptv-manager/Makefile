@@ -3,7 +3,7 @@ include $(TOPDIR)/rules.mk
 LUCI_TITLE:=LuCI IPTV Manager - IPTV playlist, EPG and catchup management
 LUCI_DEPENDS:=+uhttpd +gzip +wget-ssl +libopenssl +busybox
 LUCI_PKGARCH:=all
-PKG_VERSION:=3.30.3
+PKG_VERSION:=3.31
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 PKG_MAINTAINER:=IPTV Manager Project

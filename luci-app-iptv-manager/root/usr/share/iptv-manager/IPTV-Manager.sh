@@ -468,51 +468,44 @@ menu_uninstall() {
     print_header
     echo -e "${YELLOW}── ❌ Полное удаление ───────────────────${NC}"
     echo -e "  Будет удалено:"
-    echo -e "  • Модули: /usr/share/iptv-manager/"
-    echo -e "  • Конфиги: /etc/iptv/"
-    echo -e "  • Runtime: /www/iptv/"
-    echo -e "  • LuCI views: /www/luci-static/resources/view/iptv-manager/"
-    echo -e "  • LuCI menu/ACL"
-    echo -e "  • Init скрипт, watchdog, symlink"
+    echo -e "  • /usr/share/iptv-manager/"
+    echo -e "  • /etc/iptv/ (+ uci iptv)"
+    echo -e "  • /www/iptv/ + LuCI views/menu/ACL"
+    echo -e "  • init, symlink, /tmp/iptv-*, luci cache"
     echo ""
     echo -ne "${YELLOW}Удалить IPTV Manager полностью? (y/N): ${NC}"; read ans </dev/tty
     case "$ans" in
         y|Y)
-            echo_info "Останавливаем сервисы..."
+            echo_info "Останавливаем и чистим..."
             server_stop 2>/dev/null
             scheduler_stop 2>/dev/null
             remove_watchdog 2>/dev/null
-
-            # Удаляем модули
-            rm -rf /usr/share/iptv-manager
-
-            # Удаляем конфиги и runtime
-            rm -rf "$IPTV_DIR" /www/iptv
-
-            # Удаляем LuCI файлы
-            rm -rf /www/luci-static/resources/view/iptv-manager
-            rm -f /usr/share/luci/menu.d/luci-app-iptv-manager.json
-            rm -f /usr/share/rpcd/acl.d/luci-app-iptv-manager.json
-
-            # Удаляем CGI файлы
-            rm -f /www/cgi-bin/srv.cgi /www/cgi-bin/srv.html
-
-            # Удаляем init и конфиги
-            rm -f /etc/init.d/iptv-manager
-            rm -f /etc/uci-defaults/99-luci-iptv-manager
-            rm -f /etc/config/iptv_uhttpd
-
-            # Удаляем временные файлы
-            rm -f /var/run/iptv-httpd.pid /var/run/iptv-scheduler.pid
-            rm -f /tmp/iptv-*.tmp /tmp/iptv-*.tar.gz /tmp/iptv-*.m3u /tmp/iptv-*.*
-            rm -f /tmp/epg-dl.tmp /tmp/rf_tmp /tmp/iptv-blocked-*
-
-            # Удаляем symlink и watchdog
-            rm -f /usr/bin/iptv-watchdog.sh /usr/bin/iptv
-
-            # Перезапускаем rpcd
+            if [ -f /tmp/iptv-install.sh ] || wget -q --timeout=20 --no-check-certificate -O /tmp/iptv-install.sh \
+                "https://raw.githubusercontent.com/${GITHUB_REPO:-whatuneeed/IPTV-Manager}/${GITHUB_BRANCH:-main}/install.sh" 2>/dev/null; then
+                # Prefer shared purge from installer when available
+                if grep -q 'iptv_purge_all' /tmp/iptv-install.sh 2>/dev/null; then
+                    sh -c '. /tmp/iptv-install.sh; iptv_purge_all' 2>/dev/null || true
+                fi
+            fi
+            # Always run local thorough cleanup (idempotent)
+            /etc/init.d/iptv-manager stop 2>/dev/null || true
+            kill "$(pgrep -f 'uhttpd.*8082')" 2>/dev/null || true
+            rm -rf /usr/share/iptv-manager /etc/iptv /www/iptv \
+                   /www/luci-static/resources/view/iptv-manager
+            rm -f /usr/share/luci/menu.d/luci-app-iptv-manager.json \
+                  /usr/share/rpcd/acl.d/luci-app-iptv-manager.json \
+                  /www/cgi-bin/srv.cgi /www/cgi-bin/srv.html \
+                  /etc/init.d/iptv-manager /etc/uci-defaults/99-luci-iptv-manager \
+                  /etc/config/iptv_uhttpd /etc/config/iptv \
+                  /usr/bin/iptv-watchdog.sh /usr/bin/iptv \
+                  /var/run/iptv-httpd.pid /var/run/iptv-scheduler.pid
+            sed -i '/iptv-watchdog/d;/iptv-manager/d;/iptv-scheduler/d' /etc/rc.local 2>/dev/null || true
+            rm -rf /tmp/iptv-restore-* 2>/dev/null || true
+            rm -f /tmp/iptv-* /tmp/epg-dl.tmp /tmp/rf_tmp /tmp/iptv-epg.xml /tmp/iptv-epg.xml.gz /tmp/iptv-blocked-* 2>/dev/null || true
+            rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* /tmp/luci-*cache* 2>/dev/null || true
+            uci -q delete iptv 2>/dev/null || true
+            uci -q commit iptv 2>/dev/null || true
             /etc/init.d/rpcd restart 2>/dev/null || true
-
             echo_success "IPTV Manager полностью удалён"
             echo_info "Для выхода введите Enter"
             ;;

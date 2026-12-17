@@ -285,8 +285,10 @@ body.embed .tb .t{margin-bottom:0}
     </div>
     <div id="up-info" style="font-size:12px;color:var(--text3);margin-top:8px"></div>
     <div class="row-meta" style="margin-top:14px">
-      <button type="button" class="linkish" style="color:var(--danger)" onclick="factoryReset()">Сброс к заводским</button>
+      <button type="button" class="linkish" style="color:var(--danger)" onclick="factoryReset()">Сброс настроек</button>
+      <button type="button" class="linkish" style="color:var(--danger)" onclick="doFullUninstall()">Удалить с роутера</button>
     </div>
+    <div class="hint" style="margin-top:8px">Удаление: модули, /etc/iptv, LuCI, /tmp/iptv-*, init — без остатка.</div>
   </div>
 </div>
 
@@ -931,6 +933,19 @@ function factoryReset(){
     if(r.status!=='ok'){toast(r.message||'Ошибка','err');return}
     toast(r.message||'Сброс запущен...','ok');
     setTimeout(function(){pollUpdateDone(0)},3000);
+  });
+}
+function doFullUninstall(){
+  if(!confirm('Полностью удалить IPTV Manager с роутера?'))return;
+  if(!confirm('Будут стёрты модули, /etc/iptv, LuCI-пункт, временные файлы. Это необратимо.'))return;
+  act('full_uninstall','',function(r){
+    if(r.status!=='ok'){toast(r.message||'Не удалось запустить удаление','err');return}
+    toast(r.message||'Удаление запущено…','ok');
+    _updInfo('Удаление… через ~8 с сервис пропадёт');
+    setTimeout(function(){
+      try{window.top.location.href='/cgi-bin/luci/';}
+      catch(e){try{location.href='/';}catch(e2){}}
+    },8000);
   });
 }
 function mergePlaylists(){

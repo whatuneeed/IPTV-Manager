@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.30.3 (API only)
+# IPTV Manager Admin CGI — v3.31 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.30.3"
+CUR_VER="3.31"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -277,7 +277,7 @@ check_auth
 if [ -n "$ACTION" ]; then
     check_api_token
     case "$ACTION" in
-        backup|import|factory_reset|auto_update_keep|set_security|set_token|set_whitelist|server_start|server_stop)
+        backup|import|factory_reset|full_uninstall|auto_update_keep|set_security|set_token|set_whitelist|server_start|server_stop)
             require_protect ;;
     esac
     # backup streams binary — special header handling
@@ -690,6 +690,43 @@ if [ -n "$ACTION" ]; then
                   sh /usr/share/iptv-manager/generate-assets.sh || true
                 echo "ok" > "$ST"
                 /etc/init.d/iptv-manager start 2>/dev/null
+              } >"$LOG" 2>&1
+            ) </dev/null >/dev/null 2>&1 &
+            sleep 1; exit 0 ;;
+
+        full_uninstall)
+            printf '{"status":"ok","message":"Полное удаление запущено. Через несколько секунд сервис исчезнет."}'
+            ( sleep 2
+              LOG=/tmp/iptv-uninstall.log
+              {
+                echo "=== IPTV full_uninstall $(date) ==="
+                /etc/init.d/iptv-manager stop 2>/dev/null || true
+                kill "$(pgrep -f 'uhttpd.*8082')" 2>/dev/null || true
+                kill "$(pgrep -f 'iptv-scheduler')" 2>/dev/null || true
+                kill "$(pgrep -f 'iptv-watchdog')" 2>/dev/null || true
+                kill "$(pgrep -f 'scheduler-daemon')" 2>/dev/null || true
+                sleep 1
+                rm -rf /usr/share/iptv-manager
+                rm -rf /etc/iptv
+                rm -rf /www/iptv
+                rm -rf /www/luci-static/resources/view/iptv-manager
+                rm -f /usr/share/luci/menu.d/luci-app-iptv-manager.json
+                rm -f /usr/share/rpcd/acl.d/luci-app-iptv-manager.json
+                rm -f /www/cgi-bin/srv.cgi /www/cgi-bin/srv.html
+                rm -f /etc/init.d/iptv-manager
+                rm -f /etc/uci-defaults/99-luci-iptv-manager
+                rm -f /etc/config/iptv_uhttpd /etc/config/iptv
+                rm -f /usr/bin/iptv-watchdog.sh /usr/bin/iptv
+                sed -i '/iptv-watchdog/d;/iptv-manager/d;/iptv-scheduler/d' /etc/rc.local 2>/dev/null || true
+                rm -f /var/run/iptv-httpd.pid /var/run/iptv-scheduler.pid
+                rm -rf /tmp/iptv-restore-* 2>/dev/null || true
+                rm -f /tmp/iptv-* /tmp/epg-dl.tmp /tmp/rf_tmp /tmp/iptv-epg.xml /tmp/iptv-epg.xml.gz /tmp/iptv-blocked-* 2>/dev/null || true
+                rm -f /usr/lib/opkg/info/luci-app-iptv-manager.* 2>/dev/null || true
+                rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* /tmp/luci-*cache* 2>/dev/null || true
+                uci -q delete iptv 2>/dev/null || true
+                uci -q commit iptv 2>/dev/null || true
+                /etc/init.d/rpcd restart 2>/dev/null || true
+                echo "OK: purged"
               } >"$LOG" 2>&1
             ) </dev/null >/dev/null 2>&1 &
             sleep 1; exit 0 ;;
