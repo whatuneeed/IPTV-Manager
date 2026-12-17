@@ -179,7 +179,18 @@ install_files() {
             cp "$TMP_DIR/www/luci-static/resources/view/iptv-manager/$f" /www/luci-static/resources/view/iptv-manager/$f
     done
     chmod 755 /www/luci-static/resources/view/iptv-manager/srv.cgi 2>/dev/null
-    echo_success "LuCI views"
+    if [ ! -s /www/luci-static/resources/view/iptv-manager/app.js ]; then
+        echo_error "app.js missing — retrying download"
+        dl "luci-app-iptv-manager/htdocs/luci-static/resources/view/iptv-manager/app.js" \
+            /www/luci-static/resources/view/iptv-manager/app.js || true
+    fi
+    [ -s /www/luci-static/resources/view/iptv-manager/app.js ] || {
+        echo_error "CRITICAL: /www/luci-static/resources/view/iptv-manager/app.js not installed"
+        return 1
+    }
+    # Drop LuCI module cache so new views are picked up
+    rm -rf /tmp/luci-modulecache /tmp/luci-indexcache* 2>/dev/null || true
+    echo_success "LuCI views (app.js OK)"
 
     [ -f "$TMP_DIR/etc/iptv/player.html" ] && cp "$TMP_DIR/etc/iptv/player.html" "$IPTV_DIR/player.html"
     [ -f /usr/share/iptv-manager/player.html ] && cp /usr/share/iptv-manager/player.html "$IPTV_DIR/player.html"
