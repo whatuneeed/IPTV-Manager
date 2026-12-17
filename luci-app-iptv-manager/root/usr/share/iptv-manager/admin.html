@@ -6,101 +6,112 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: http: https:; connect-src 'self'">
 <title>IPTV Manager</title>
 <style>
-:root{--bg:#eef1f4;--card:#fff;--text:#1a1d24;--text2:#5c6570;--text3:#8b939e;--border:#dce1e6;--input-bg:#f7f8fa;--hover-bg:#f0f2f5;--primary:#2563eb;--primary-hover:#1d4ed8;--success:#15803d;--danger:#b91c1c;--warn:#b45309;--shadow:0 1px 2px rgba(0,0,0,.05)}
-[data-theme="dark"]{--bg:#0f1419;--card:#1a2332;--text:#e8eef5;--text2:#9aa8b8;--text3:#6b7a8a;--border:#2a3544;--input-bg:#121a24;--hover-bg:#243044;--primary:#3b82f6;--primary-hover:#2563eb;--success:#22c55e;--danger:#ef4444;--warn:#f59e0b;--shadow:0 1px 2px rgba(0,0,0,.25)}
+:root{
+  --bg:#f4f5f7;--card:#fff;--text:#1c1f26;--text2:#5a6370;--text3:#7a8494;
+  --border:#e3e6eb;--input-bg:#f8f9fb;--hover-bg:#eef0f3;
+  --primary:#2f6fed;--primary-hover:#2459c9;--success:#1a7f37;--danger:#c62828;--warn:#9a6700;
+  --shadow:none
+}
+[data-theme="dark"]{
+  --bg:#0e1218;--card:#161c26;--text:#e7ecf3;--text2:#9aa6b5;--text3:#6f7b8c;
+  --border:#2a3341;--input-bg:#111722;--hover-bg:#1e2633;
+  --primary:#4d8dff;--primary-hover:#3b7aef;--success:#3dd68c;--danger:#ff6b6b;--warn:#f0b429
+}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.4}
-.c{max-width:1100px;margin:0 auto;padding:12px 14px 28px}
-.h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:18px 18px 14px;margin-bottom:12px}
-.h-brand h1{font-size:clamp(22px,4vw,28px);font-weight:700;letter-spacing:-.02em;color:var(--text)}
-.h-brand p{color:var(--text3);font-size:12px;margin-top:4px}
-.tt{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 12px;cursor:pointer;font-size:12px;color:var(--text);white-space:nowrap}
-.status{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;padding:0 2px}
-.chip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--text2);box-shadow:var(--shadow)}
+body{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.45}
+.c{max-width:960px;margin:0 auto;padding:16px 16px 32px}
+.h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.h-brand h1{font-size:20px;font-weight:650;letter-spacing:-.02em}
+.h-brand p{color:var(--text3);font-size:12px;margin-top:2px}
+.tt{background:transparent;border:1px solid var(--border);border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;color:var(--text2)}
+.tt:hover{background:var(--hover-bg);color:var(--text)}
+.status{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:10px;font-size:12px;color:var(--text2)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:none;border:0;border-radius:0;padding:0;font-size:12px;color:var(--text2);box-shadow:none}
 .chip b{color:var(--text);font-weight:600}
-.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--text3)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--text3)}
 .chip .dot.ok{background:var(--success)}.chip .dot.bad{background:var(--danger)}.chip .dot.warn{background:var(--warn)}
-.links{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.link-pill{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px}
-.link-pill code{color:var(--primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(70vw,420px)}
-.link-pill button{flex-shrink:0;padding:4px 8px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text2);cursor:pointer;font-size:11px}
-.onboard{display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px;font-size:12px}
+.link-pill{display:inline-flex;align-items:center;gap:8px;max-width:100%;background:none;border:0;border-radius:0;padding:0;font-size:12px}
+.link-pill code{color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(70vw,380px);font-size:12px}
+.link-pill button{flex-shrink:0;padding:0;border:0;background:none;color:var(--primary);cursor:pointer;font-size:12px;font-weight:600}
+.link-pill button:hover{text-decoration:underline}
+.onboard{display:none;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:14px}
 .onboard.show{display:block}
-.onboard h2{font-size:16px;margin-bottom:6px}
+.onboard h2{font-size:15px;margin-bottom:4px}
 .onboard p{font-size:13px;color:var(--text2);margin-bottom:12px}
-.tb{display:flex;gap:4px;margin-bottom:0;background:var(--card);border-radius:10px 10px 0 0;padding:4px;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-bottom:none}
-.t{flex:1 0 auto;min-width:72px;padding:11px 12px;border:none;background:transparent;color:var(--text2);border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap}
-.t:hover{color:var(--primary)}.t.a{background:var(--primary);color:#fff}
-.pn{display:none;background:var(--card);border-radius:0 0 12px 12px;padding:16px;border:1px solid var(--border);margin-bottom:12px;box-shadow:var(--shadow)}
-.pn.a{display:block}.pn h2{font-size:15px;margin-bottom:12px}.pn h3{font-size:13px;margin:14px 0 8px;color:var(--text)}
-.sec{margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}.sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
-.sec-title{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--text3);margin-bottom:10px}
-.fg{margin-bottom:10px}.fg label{display:block;font-size:11px;color:var(--text2);margin-bottom:3px}
-.fg input,.fg textarea,.fg select{width:100%;padding:9px 11px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:13px}
-.fg textarea{min-height:80px;font-family:ui-monospace,monospace;font-size:11px;resize:vertical}
-.fg .hint{font-size:10px;color:var(--text3);margin-top:3px}
-.b{padding:8px 14px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:opacity .15s}
+.tb{display:flex;gap:2px;margin-bottom:0;background:transparent;border-radius:0;padding:0;overflow-x:auto;-webkit-overflow-scrolling:touch;border:0;border-bottom:1px solid var(--border)}
+.t{flex:0 0 auto;min-width:0;padding:10px 12px;border:none;background:transparent;color:var(--text2);border-radius:0;cursor:pointer;font-size:13px;font-weight:500;white-space:nowrap;border-bottom:2px solid transparent;margin-bottom:-1px}
+.t:hover{color:var(--text)}.t.a{background:transparent;color:var(--text);border-bottom-color:var(--primary);font-weight:600}
+.pn{display:none;background:var(--card);border-radius:0 0 10px 10px;padding:16px;border:1px solid var(--border);border-top:none;margin-bottom:12px}
+.pn.a{display:block}.pn h2{font-size:15px;font-weight:650;margin-bottom:12px}.pn h3{font-size:13px;margin:16px 0 8px;color:var(--text);font-weight:600}
+.sec{margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border)}.sec:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.sec-title{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text3);margin-bottom:10px;font-weight:600}
+.fg{margin-bottom:10px}.fg label{display:block;font-size:12px;color:var(--text2);margin-bottom:4px}
+.fg input,.fg textarea,.fg select{width:100%;padding:9px 11px;background:var(--input-bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px}
+.fg textarea{min-height:80px;font-family:ui-monospace,monospace;font-size:12px;resize:vertical}
+.hint,.fg .hint{font-size:12px;color:var(--text3);margin-top:4px;line-height:1.4}
+.b{padding:8px 12px;border:1px solid transparent;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .12s,border-color .12s,color .12s}
 .b:disabled{opacity:.5;cursor:not-allowed}
-.bp{background:var(--primary);color:#fff}.bp:hover:not(:disabled){background:var(--primary-hover)}
-.bd{background:var(--danger);color:#fff}
-.bs{background:var(--success);color:#fff}
+.bp{background:var(--primary);color:#fff;border-color:var(--primary)}.bp:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+.bd{background:transparent;border-color:var(--danger);color:var(--danger)}.bd:hover:not(:disabled){background:var(--danger);color:#fff}
+.bs{background:transparent;border:1px solid var(--border);color:var(--text)}.bs:hover:not(:disabled){background:var(--hover-bg)}
 .bo{background:transparent;border:1px solid var(--border);color:var(--text)}.bo:hover{background:var(--hover-bg)}
-.bsm{padding:6px 10px;font-size:11px}
-.bg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-.quick{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:4px}
-.quick .b{justify-content:center;width:100%}
-hr{border:none;border-top:1px solid var(--border);margin:14px 0}
+.bsm{padding:6px 10px;font-size:12px}
+.bg{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px}
+.quick .b{width:auto}
+.row-meta{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;margin-top:12px;font-size:12px}
+.row-meta a,.row-meta button.linkish{background:none;border:0;padding:0;color:var(--primary);font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+.row-meta a:hover,.row-meta button.linkish:hover{text-decoration:underline}
+hr{border:none;border-top:1px solid var(--border);margin:16px 0}
 .ch-t,.epg-t{width:100%;border-collapse:collapse}
-.ch-t th,.epg-t th{text-align:left;padding:8px 10px;font-size:11px;color:var(--text3);border-bottom:2px solid var(--border)}
-.ch-t td,.epg-t td{padding:8px 10px;font-size:12px;border-bottom:1px solid var(--border);vertical-align:middle}
+.ch-t th,.epg-t th{text-align:left;padding:8px 8px;font-size:11px;color:var(--text3);border-bottom:1px solid var(--border);font-weight:600}
+.ch-t td,.epg-t td{padding:8px;font-size:13px;border-bottom:1px solid var(--border);vertical-align:middle}
 .ch-t tr:hover{background:var(--hover-bg)}
 .ch-t .sel{width:20px;text-align:center}
 .ch-n{font-weight:500;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ch-g{color:var(--text3);font-size:11px}
-.ch-p{color:var(--text2);font-size:11px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-g{color:var(--text3);font-size:12px}
+.ch-p{color:var(--text2);font-size:12px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ch-logo{width:20px;height:20px;border-radius:3px;object-fit:contain;vertical-align:middle;margin-right:4px}
-.col-now,.col-ping{ }
 .sg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .sc{background:var(--input-bg);border-radius:8px;padding:12px;border:1px solid var(--border)}
-.sc h3{font-size:12px;margin-bottom:8px}.sc select{width:100%;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:12px}
-.si{margin-top:8px;font-size:10px;color:var(--text3)}.si span{color:var(--text)}
-.ft{text-align:center;padding:12px 0;color:var(--text3);font-size:10px}
-.toast{position:fixed;top:12px;right:12px;padding:10px 14px;border-radius:8px;font-size:12px;z-index:200;box-shadow:0 4px 12px rgba(0,0,0,.15);animation:si .2s ease-out;max-width:90vw}
-@keyframes si{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
-.to{background:#e6f4ea;border:1px solid #1e8e3e;color:#137333}.te{background:#fce8e6;border:1px solid #d93025;color:#c5221f}
-.tw{background:#fef3cd;border:1px solid #ffc107;color:#856404}
-[data-theme="dark"] .to{background:#14532d;border-color:#22c55e;color:#bbf7d0}
-[data-theme="dark"] .te{background:#7f1d1d;border-color:#ef4444;color:#fecaca}
-[data-theme="dark"] .tw{background:#78350f;border-color:#f59e0b;color:#fde68a}
+.sc h3{font-size:12px;margin-bottom:8px;font-weight:600}.sc select{width:100%;padding:8px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px}
+.si{margin-top:8px;font-size:12px;color:var(--text3)}.si span{color:var(--text)}
+.ft{text-align:center;padding:14px 0;color:var(--text3);font-size:11px}
+.toast{position:fixed;top:12px;right:12px;padding:10px 14px;border-radius:8px;font-size:13px;z-index:200;border:1px solid var(--border);background:var(--card);color:var(--text);animation:si .2s ease-out;max-width:90vw}
+@keyframes si{from{transform:translateY(-6px);opacity:0}to{transform:translateY(0);opacity:1}}
+.to{border-color:var(--success);color:var(--success)}.te{border-color:var(--danger);color:var(--danger)}
+.tw{border-color:var(--warn);color:var(--warn)}
 .fb{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
-.fb select,.fb input{padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:12px}
+.fb select,.fb input{padding:8px 10px;background:var(--input-bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:13px}
 .fb input{flex:1;min-width:140px}
 .loading{text-align:center;padding:32px;color:var(--text3)}
 .fav-btn{background:none;border:none;cursor:pointer;font-size:16px;padding:2px 4px;color:var(--text3)}
 .spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--text3);border-top-color:var(--primary);border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
 @keyframes spin{to{transform:rotate(360deg)}}
-.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:center;justify-content:center;padding:12px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:center;justify-content:center;padding:12px}
 .modal.open{display:flex}
-.modal-box{background:var(--card);border-radius:12px;padding:20px;border:1px solid var(--border);max-width:640px;width:100%;box-shadow:var(--shadow)}
-.modal-box h3{font-size:16px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
-.stats-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
-.stat-chip{background:var(--input-bg);border:1px solid var(--border);border-radius:16px;padding:4px 12px;font-size:11px;color:var(--text2)}
-.stat-chip b{color:var(--primary)}
-.pg-info{font-size:11px;color:var(--text3);align-self:center}
+.modal-box{background:var(--card);border-radius:10px;padding:18px;border:1px solid var(--border);max-width:640px;width:100%}
+.modal-box h3{font-size:15px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.stats-bar{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap;font-size:12px;color:var(--text2)}
+.stat-chip{background:none;border:0;border-radius:0;padding:0;font-size:12px;color:var(--text2)}
+.stat-chip b{color:var(--text);font-weight:600}
+.pg-info{font-size:12px;color:var(--text3);align-self:center}
 @media(max-width:700px){
-  .c{padding:10px 10px 24px}
-  .h{padding:14px 8px 8px}
+  .c{padding:12px 12px 24px}
   .sg{grid-template-columns:1fr}
   .fb{flex-direction:column;align-items:stretch}
   .col-now,.col-ping{display:none}
-  .t{padding:12px 14px;font-size:13px}
+  .t{padding:10px 10px;font-size:13px}
   .link-pill{width:100%}
-  .link-pill code{max-width:calc(100vw - 120px)}
+  .link-pill code{max-width:calc(100vw - 100px)}
 }
 body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft{display:none!important}
-body.embed .c{max-width:none;padding:8px 10px 16px}
+body.embed{background:transparent}
+body.embed .c{max-width:none;padding:4px 0 12px}
 body.embed .onboard{margin-top:0}
-body.embed .tb{border-radius:8px 8px 0 0}
+body.embed .pn{border-radius:0 0 8px 8px}
+body.embed .tb{border-radius:0}
 .empty-hint{text-align:center;padding:28px 16px;color:var(--text2);font-size:13px;line-height:1.5}
 .empty-hint b{color:var(--text);font-weight:600}
 </style>
@@ -130,13 +141,13 @@ body.embed .tb{border-radius:8px 8px 0 0}
 
 <div class="onboard" id="onboard">
   <h2>Быстрый старт</h2>
-  <p>Укажите ссылку на M3U. По умолчанию роутер только запоминает URL и отдаёт <code>/playlist.m3u</code> редиректом — без скачивания на флешку.</p>
-  <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="https://loganet.vercel.app/LoganetXAll.m3u"></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-cache" checked> Не скачивать на роутер (редирект)</label>
-  <div class="fg"><label>URL EPG (необязательно)</label><input type="url" id="ob-epg" placeholder="https://iptvx.one/EPG.XML"></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-epg-cache" checked> EPG тоже не скачивать (редирект)</label>
+  <p>URL плейлиста. По умолчанию — только ссылка, без копии на роутере.</p>
+  <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="https://…/playlist.m3u"></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-cache" checked> Не скачивать на роутер</label>
+  <div class="fg"><label>URL EPG (необязательно)</label><input type="url" id="ob-epg" placeholder="https://…/epg.xml"></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-epg-cache" checked> EPG тоже не скачивать</label>
   <div class="bg">
-    <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Сохранить плейлист</button>
+    <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Сохранить</button>
   </div>
 </div>
 
@@ -151,31 +162,29 @@ body.embed .tb{border-radius:8px 8px 0 0}
 <!-- Overview -->
 <div class="pn a" id="p-overview">
   <h2>Обзор</h2>
-  <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Быстрые действия и состояние сервиса. Полный список — на вкладке «Каналы».</p>
   <div class="quick">
     <button type="button" class="b bp" id="ov-ref-pl" onclick="quickRefresh('playlist')">Обновить плейлист</button>
-    <button type="button" class="b bs" id="ov-ref-epg" onclick="quickRefresh('epg')">Обновить EPG</button>
-    <button type="button" class="b bo" onclick="st('channels',document.querySelector('[data-tab=channels]'))">Открыть каналы</button>
-    <button type="button" class="b bo" onclick="window.open('/player.html','_blank')">Открыть плеер</button>
+    <button type="button" class="b bo" id="ov-ref-epg" onclick="quickRefresh('epg')">Обновить EPG</button>
+    <button type="button" class="b bo" onclick="window.open('/player.html','_blank')">Плеер</button>
   </div>
-  <div class="quick" style="margin-top:10px">
-    <button type="button" class="b bs" onclick="doBackup()">Скачать настройки</button>
-    <button type="button" class="b bo" onclick="document.getElementById('ov-restore').click()">Восстановить</button>
+  <div class="row-meta">
+    <button type="button" class="linkish" onclick="doBackup()">Скачать настройки</button>
+    <button type="button" class="linkish" onclick="document.getElementById('ov-restore').click()">Восстановить</button>
     <input type="file" id="ov-restore" accept=".tar.gz,.tgz,application/gzip" style="display:none" onchange="doRestore(this)">
+    <span class="hint" style="margin:0">Только /etc/iptv · M3U/EPG в link mode не на роутере</span>
   </div>
-  <div class="hint" style="margin-top:8px">Бэкап — только conf/избранное из /etc/iptv. M3U/EPG в link mode на роутере не хранятся.</div>
   <div class="stats-bar" id="ov-stats" style="margin-top:14px"></div>
 </div>
 
 <!-- Channels -->
 <div class="pn" id="p-channels">
-  <h2>Список каналов</h2>
+  <h2>Каналы</h2>
   <div class="stats-bar" id="stats-bar"></div>
   <div class="fb">
     <select id="f-g" onchange="filterCh()"><option value="">Все группы</option></select>
-    <input type="text" id="f-s" placeholder="Поиск..." oninput="filterCh()">
+    <input type="text" id="f-s" placeholder="Поиск…" oninput="filterCh()">
     <button type="button" class="b bsm bo" id="fav-btn" onclick="toggleFavFilter()">☆ Избранное</button>
-    <button type="button" class="b bsm bp" id="check-all-btn" onclick="checkAll()">Проверить все</button>
+    <button type="button" class="b bsm bo" id="check-all-btn" onclick="checkAll()">Проверить</button>
     <button type="button" class="b bsm bd" id="broken-btn" onclick="showBroken()" style="display:none">Сломанные (0)</button>
   </div>
   <div style="overflow-x:auto">
@@ -189,8 +198,8 @@ body.embed .tb{border-radius:8px 8px 0 0}
     </table>
   </div>
   <div class="bg" id="mass-actions" style="display:none">
-    <button type="button" class="b bsm bp" onclick="massChangeGroup()">Сменить группу</button>
-    <button type="button" class="b bsm bd" onclick="massDelete()">Удалить выбранные</button>
+    <button type="button" class="b bsm bo" onclick="massChangeGroup()">Сменить группу</button>
+    <button type="button" class="b bsm bd" onclick="massDelete()">Удалить</button>
   </div>
   <div id="pager" style="display:flex;justify-content:center;gap:6px;margin-top:12px;flex-wrap:wrap"></div>
 </div>
@@ -198,39 +207,39 @@ body.embed .tb{border-radius:8px 8px 0 0}
 <!-- Playlist -->
 <div class="pn" id="p-playlist">
   <h2>Плейлист</h2>
-  <div class="fg"><label>Название</label><input type="text" id="pl-name" placeholder="Мой плейлист"><div class="hint">Отображается в статистике</div></div>
-  <div class="bg"><button type="button" class="b bp bsm" id="pl-name-btn" onclick="setPlName()">Сохранить</button></div>
+  <div class="fg"><label>Название</label><input type="text" id="pl-name" placeholder="Мой плейлист"></div>
+  <div class="bg"><button type="button" class="b bo bsm" id="pl-name-btn" onclick="setPlName()">Сохранить имя</button></div>
   <hr>
-  <div class="fg"><label>URL плейлиста</label><input type="url" id="pl-u" placeholder="https://loganet.vercel.app/LoganetXAll.m3u"><div class="hint">M3U / M3U8 · проектор: http://IP:8082/playlist.m3u</div></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="pl-cache" checked> <span>Не скачивать на роутер (редирект 302). Список каналов и merge на роутере недоступны, пока не снять галочку.</span></label>
-  <div id="pl-link-note" class="hint" style="display:none;margin-bottom:10px">Режим ссылки: плейлист живёт у источника. Локальный M3U и channels.json не хранятся.</div>
+  <div class="fg"><label>URL</label><input type="url" id="pl-u" placeholder="https://…/playlist.m3u"><div class="hint">Проектор: http://IP:8082/playlist.m3u</div></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="pl-cache" checked> <span>Не скачивать на роутер (302). Каналы/merge на роутере — только без галочки.</span></label>
+  <div id="pl-link-note" class="hint" style="display:none;margin-bottom:10px">Ссылка: M3U у источника, локально не хранится.</div>
   <div class="bg">
     <button type="button" class="b bp" id="pl-apply-btn" onclick="setPlUrl()">Применить</button>
-    <button type="button" class="b bs" id="pl-refresh-btn" onclick="quickRefresh('playlist')">Обновить</button>
+    <button type="button" class="b bo" id="pl-refresh-btn" onclick="quickRefresh('playlist')">Обновить сейчас</button>
   </div>
   <hr>
   <h3>Объединить / проверить</h3>
   <div class="sg">
-    <div class="sc"><h3>Объединить URL</h3><div class="fg"><textarea id="merge-urls" placeholder="http://...&#10;http://..."></textarea></div><div class="bg"><button type="button" class="b bp bsm" onclick="mergePlaylists()">Объединить</button></div></div>
-    <div class="sc"><h3>Проверить URL</h3><div class="fg"><input type="url" id="validate-url" placeholder="http://..."></div><div class="bg"><button type="button" class="b bp bsm" onclick="validatePlaylist()">Проверить</button></div></div>
+    <div class="sc"><h3>Объединить URL</h3><div class="fg"><textarea id="merge-urls" placeholder="http://…&#10;http://…"></textarea></div><div class="bg"><button type="button" class="b bo bsm" onclick="mergePlaylists()">Объединить</button></div></div>
+    <div class="sc"><h3>Проверить URL</h3><div class="fg"><input type="url" id="validate-url" placeholder="http://…"></div><div class="bg"><button type="button" class="b bo bsm" onclick="validatePlaylist()">Проверить</button></div></div>
   </div>
   <hr>
   <h3>Исходный M3U</h3>
-  <div class="fg"><textarea id="pl-r" readonly style="min-height:200px"></textarea></div>
+  <div class="fg"><textarea id="pl-r" readonly style="min-height:180px"></textarea></div>
 </div>
 
 <!-- EPG -->
 <div class="pn" id="p-epg">
-  <h2>Телепрограмма</h2>
-  <div class="fg"><label>URL EPG (XMLTV)</label><input type="url" id="epg-u" placeholder="https://iptvx.one/EPG_LITE"><div class="hint">XML или XML.gz · клиент: http://IP:8082/epg.xml</div></div>
-  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="epg-cache" checked> <span>Не скачивать на роутер (редирект 302). Таблица «сейчас в эфире» на роутере недоступна.</span></label>
-  <div id="epg-link-note" class="hint" style="display:none;margin-bottom:10px">Режим ссылки: EPG у источника, в /tmp ничего не лежит. Расписание автозагрузки EPG отключено.</div>
+  <h2>EPG</h2>
+  <div class="fg"><label>URL (XMLTV)</label><input type="url" id="epg-u" placeholder="https://…/epg.xml"><div class="hint">Клиент: http://IP:8082/epg.xml</div></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="epg-cache" checked> <span>Не скачивать на роутер (302). Таблица «сейчас» — только при локальном кеше.</span></label>
+  <div id="epg-link-note" class="hint" style="display:none;margin-bottom:10px">Ссылка: EPG у источника, на роутере пусто.</div>
   <div class="bg">
     <button type="button" class="b bp" id="epg-apply-btn" onclick="setEpgUrl()">Применить</button>
-    <button type="button" class="b bs" id="epg-refresh-btn" onclick="quickRefresh('epg')">Обновить</button>
+    <button type="button" class="b bo" id="epg-refresh-btn" onclick="quickRefresh('epg')">Обновить сейчас</button>
   </div>
   <hr>
-  <h3>Сейчас в эфире <button type="button" class="b bsm bo" onclick="loadEpgTable()">Обновить таблицу</button></h3>
+  <h3>Сейчас в эфире <button type="button" class="b bsm bo" onclick="loadEpgTable()">Обновить</button></h3>
   <div style="overflow-x:auto"><table class="epg-t"><thead><tr><th>Время</th><th>Канал</th><th>Передача</th></tr></thead><tbody id="epg-tb"></tbody></table></div>
 </div>
 
@@ -250,18 +259,18 @@ body.embed .tb{border-radius:8px 8px 0 0}
   <div class="sec">
     <div class="sec-title">Безопасность</div>
     <div class="sg">
-      <div class="sc"><h3>Пароль</h3><div class="fg"><label>Логин</label><input type="text" id="sec-user" placeholder="Пусто = отключить"></div><div class="fg"><label>Пароль</label><input type="password" id="sec-pass" placeholder="Пусто = отключить"></div><div class="bg"><button type="button" class="b bp bsm" onclick="saveSecurity()">Сохранить</button></div></div>
-      <div class="sc"><h3>API токен</h3><div class="fg"><label>Токен</label><input type="text" id="sec-token" placeholder="Пусто = отключить"></div><div class="bg"><button type="button" class="b bs bsm" onclick="saveToken()">Сохранить</button></div></div>
+      <div class="sc"><h3>Пароль</h3><div class="fg"><label>Логин</label><input type="text" id="sec-user" placeholder="Пусто = выкл"></div><div class="fg"><label>Пароль</label><input type="password" id="sec-pass" placeholder="Пусто = выкл"></div><div class="bg"><button type="button" class="b bp bsm" onclick="saveSecurity()">Сохранить</button></div></div>
+      <div class="sc"><h3>API токен</h3><div class="fg"><label>Токен</label><input type="text" id="sec-token" placeholder="Пусто = выкл"></div><div class="bg"><button type="button" class="b bp bsm" onclick="saveToken()">Сохранить</button></div></div>
     </div>
-    <div class="fg" style="margin-top:10px"><label>IP whitelist (через пробел, пусто = все)</label><input type="text" id="sec-whitelist" placeholder="192.168.1.10 192.168.1.20"></div>
-    <div class="bg"><button type="button" class="b bp bsm" onclick="saveWhitelist()">Сохранить whitelist</button></div>
+    <div class="fg" style="margin-top:10px"><label>IP whitelist (пробел, пусто = все)</label><input type="text" id="sec-whitelist" placeholder="192.168.1.10 192.168.1.20"></div>
+    <div class="bg"><button type="button" class="b bo bsm" onclick="saveWhitelist()">Сохранить whitelist</button></div>
   </div>
 
   <div class="sec">
     <div class="sec-title">Telegram</div>
-    <div class="fg"><label>Bot token</label><input type="text" id="tg-token" placeholder="123:ABC..."></div>
-    <div class="fg"><label>Chat ID</label><input type="text" id="tg-chat" placeholder="-100..."></div>
-    <div class="fg"><label><input type="checkbox" id="tg-en"> Включить уведомления</label></div>
+    <div class="fg"><label>Bot token</label><input type="text" id="tg-token" placeholder="123:ABC…"></div>
+    <div class="fg"><label>Chat ID</label><input type="text" id="tg-chat" placeholder="-100…"></div>
+    <div class="fg"><label><input type="checkbox" id="tg-en"> Включить</label></div>
     <div class="bg"><button type="button" class="b bp bsm" onclick="saveTelegram()">Сохранить</button><button type="button" class="b bo bsm" onclick="testTelegram()">Тест</button></div>
   </div>
 
@@ -269,13 +278,14 @@ body.embed .tb{border-radius:8px 8px 0 0}
     <div class="sec-title">Система</div>
     <div id="sys-info" style="font-size:12px;color:var(--text2);margin-bottom:10px"></div>
     <div class="bg">
-      <button type="button" class="b bs bsm" onclick="doBackup()">Скачать бэкап</button>
-      <button type="button" class="b bo bsm" onclick="checkUpdate()">Проверить обновление</button>
       <button type="button" class="b bp bsm" onclick="doUpdateKeep()">Обновить</button>
+      <button type="button" class="b bo bsm" onclick="checkUpdate()">Проверить</button>
+      <button type="button" class="b bo bsm" onclick="doBackup()">Бэкап</button>
     </div>
-    <div id="up-info" style="font-size:11px;color:var(--text3);margin-top:8px"></div>
-    <hr>
-    <div class="bg"><button type="button" class="b bd bsm" onclick="factoryReset()">Сброс к заводским</button></div>
+    <div id="up-info" style="font-size:12px;color:var(--text3);margin-top:8px"></div>
+    <div class="row-meta" style="margin-top:14px">
+      <button type="button" class="linkish" style="color:var(--danger)" onclick="factoryReset()">Сброс к заводским</button>
+    </div>
   </div>
 </div>
 

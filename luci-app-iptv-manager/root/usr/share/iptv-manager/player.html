@@ -8,8 +8,8 @@
 <script>window.Hls||document.write('<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"><\/script>')</script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#eef1f4;--panel:#fff;--border:#dce1e6;--text:#1a1d24;--text2:#5c6570;--text3:#8b939e;--accent:#2563eb;--accent2:#1d4ed8;--hover:#f0f2f5;--active:#e8f0fe;--green:#15803d;--red:#b91c1c;--input-bg:#f7f8fa;--shadow:0 1px 2px rgba(0,0,0,.05)}
-[data-theme="dark"]{--bg:#0f1419;--panel:#1a2332;--border:#2a3544;--text:#e8eef5;--text2:#9aa8b8;--text3:#6b7a8a;--accent:#3b82f6;--accent2:#2563eb;--hover:#243044;--active:#1e3a5f;--green:#22c55e;--red:#ef4444;--input-bg:#121a24}
+:root{--bg:#f4f5f7;--panel:#fff;--border:#e3e6eb;--text:#1c1f26;--text2:#5a6370;--text3:#7a8494;--accent:#2f6fed;--accent2:#2459c9;--hover:#eef0f3;--active:#e8f0fe;--green:#1a7f37;--red:#c62828;--input-bg:#f8f9fb;--shadow:none}
+[data-theme="dark"]{--bg:#0e1218;--panel:#161c26;--border:#2a3341;--text:#e7ecf3;--text2:#9aa6b5;--text3:#6f7b8c;--accent:#4d8dff;--accent2:#3b7aef;--hover:#1e2633;--active:#1e3a5f;--green:#3dd68c;--red:#ff6b6b;--input-bg:#111722}
 body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;height:100vh;overflow:hidden}
 #app{display:flex;height:100vh}
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
@@ -22,7 +22,7 @@ body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,
 #topbar button{padding:7px 10px;border:none;border-radius:8px;font-weight:600;cursor:pointer;font-size:12px;white-space:nowrap}
 .btn-play{background:var(--accent);color:#fff}.btn-play:hover{background:var(--accent2)}
 .btn-icon{background:var(--hover);color:var(--text2);min-width:34px}.btn-icon:hover{background:var(--border);color:var(--text)}
-.link-badge{display:none;align-items:center;gap:6px;font-size:11px;color:var(--text2);background:var(--input-bg);border:1px solid var(--border);border-radius:999px;padding:3px 8px;white-space:nowrap}
+.link-badge{display:none;align-items:center;gap:4px;font-size:11px;color:var(--text3);background:none;border:0;border-radius:0;padding:0;white-space:nowrap}
 .link-badge.on{display:inline-flex}
 .more-wrap{position:relative;margin-left:auto}
 .more-menu{display:none;position:absolute;right:0;top:calc(100% + 4px);min-width:180px;z-index:50;padding:6px;border-radius:8px;border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow)}

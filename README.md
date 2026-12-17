@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.29
+# IPTV Manager для OpenWrt v3.30
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.29** — один `admin.html`, темы light/dark, без legacy LuCI redirect views.
+> **v3.30** — спокойный UI: одна иерархия кнопок, без лишнего шума.
 
 ## Возможности
 
@@ -129,7 +129,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.29-*.ipk
+opkg install luci-app-iptv-manager_3.30-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -171,6 +171,10 @@ opkg install luci-app-iptv-manager_3.29-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.30
+- UI: underline tabs, один primary, secondary outline, без pill-чипов и зелёных кнопок
+- Короче тексты; бэкап/сброс как ссылки; LuCI chrome без рамки
 
 ### v3.29
 - Один source `admin.html` (share → copy в LuCI/install)
