@@ -3,6 +3,10 @@
 'require uci';
 
 return view.extend({
+	handleSaveApply: null,
+	handleSave: null,
+	handleReset: null,
+
 	load: function() {
 		return Promise.all([
 			L.resolveDefault(uci.load('iptv'), {}),
@@ -16,7 +20,7 @@ return view.extend({
 		lan_ip = String(lan_ip).split('/')[0];
 		var port = uci.get('iptv', 'main', 'port') || '8082';
 		var base = 'http://' + lan_ip + ':' + port;
-		var adminUrl = base + '/cgi-bin/admin.cgi';
+		var adminUrl = base + '/cgi-bin/admin.cgi?embed=1';
 		var playerUrl = base + '/player.html?embed=1';
 		var playerUrlRaw = base + '/player.html';
 		var plUrl = base + '/playlist.m3u';
@@ -44,14 +48,15 @@ return view.extend({
 			'.iptv-menu.open{display:block}',
 			'.iptv-menu button,.iptv-menu a{display:block;width:100%;text-align:left;padding:8px 10px;border:none;border-radius:6px;background:transparent;color:inherit;font-size:12px;cursor:pointer;text-decoration:none}',
 			'.iptv-menu button:hover,.iptv-menu a:hover{background:var(--background-color-low,rgba(127,127,127,.15))}',
-			'.iptv-frame-wrap{border:0;border-radius:0;overflow:hidden;min-height:360px;background:transparent}',
-			'.iptv-frame{width:100%;height:calc(100vh - 140px);min-height:360px;border:0;display:block;background:transparent}',
-			'.iptv-app.mode-player .iptv-frame{height:calc(100vh - 120px)}',
+			'.iptv-frame-wrap{border:0;border-radius:0;overflow:hidden;min-height:420px;background:var(--background-color-high,transparent)}',
+			'.iptv-frame{width:100%;height:calc(100vh - 150px);min-height:420px;border:0;display:block;background:var(--background-color-high,#f4f5f7)}',
+			'.iptv-app.mode-player .iptv-frame{height:calc(100vh - 130px);background:#0b0f14}',
 			'.iptv-offline{display:none;padding:16px;font-size:13px;color:var(--text-color-medium,#888)}',
 			'.iptv-offline.show{display:block}',
-			'@media (max-width:720px){.iptv-frame{height:calc(100vh - 180px)}.iptv-app.mode-player .iptv-frame{height:calc(100vh - 160px)}.iptv-chrome{gap:6px}}'
+			/* Hide residual LuCI map footer if theme still injects it */
+			'.cbi-page-actions{display:none!important}',
+			'@media (max-width:720px){.iptv-frame{height:calc(100vh - 190px)}.iptv-app.mode-player .iptv-frame{height:calc(100vh - 170px)}.iptv-chrome{gap:6px}}'
 		].join(''));
-
 		var root = E('div', { 'class': 'iptv-app' + (mode === 'player' ? ' mode-player' : '') });
 
 		var statusDot = E('span', { 'class': 'iptv-dot warn' });

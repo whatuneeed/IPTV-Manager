@@ -107,11 +107,13 @@ hr{border:none;border-top:1px solid var(--border);margin:16px 0}
   .link-pill code{max-width:calc(100vw - 100px)}
 }
 body.embed .h,body.embed .links,body.embed #status-strip,body.embed .ft{display:none!important}
-body.embed{background:transparent}
-body.embed .c{max-width:none;padding:4px 0 12px}
+html.embed,body.embed{background:var(--bg);min-height:100%}
+body.embed .c{max-width:none;padding:0 0 24px;min-height:100%}
 body.embed .onboard{margin-top:0}
-body.embed .pn{border-radius:0 0 8px 8px}
-body.embed .tb{border-radius:0}
+/* Tabs + panel = one surface (no white strip through transparent body) */
+body.embed .tb{background:var(--card);border:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:8px 8px 0 0;padding:0 4px}
+body.embed .pn{border-radius:0 0 8px 8px;min-height:280px}
+body.embed .tb .t{margin-bottom:0}
 .empty-hint{text-align:center;padding:28px 16px;color:var(--text2);font-size:13px;line-height:1.5}
 .empty-hint b{color:var(--text);font-weight:600}
 </style>
@@ -322,10 +324,13 @@ function toggleTheme(){
 (function(){
   try{
     var t=localStorage.getItem('iptv-theme'),b=document.getElementById('ttb');
-    // Embed in LuCI: dark by default (openwrt legacy → dark)
-    if(window.parent!==window){
-      document.documentElement.setAttribute('data-theme','dark');
-      if(b)b.textContent='Dark';
+    var embed=window.parent!==window||/[?&]embed=1(?:&|$)/.test(location.search);
+    if(embed){
+      document.documentElement.classList.add('embed');
+      document.body.classList.add('embed');
+      // Match LuCI content canvas (usually light) — no forced dark island
+      document.documentElement.removeAttribute('data-theme');
+      if(b)b.textContent='Light';
       return;
     }
     if(t==='dark'||t==='openwrt'){
@@ -333,7 +338,10 @@ function toggleTheme(){
       if(b)b.textContent='Dark';
       if(t==='openwrt')try{localStorage.setItem('iptv-theme','dark')}catch(e){}
     }else if(b)b.textContent='Light';
-  }catch(e){}
+  }catch(e){
+    document.documentElement.classList.add('embed');
+    document.body.classList.add('embed');
+  }
 })();
 
 function st(t,e){
@@ -981,13 +989,6 @@ function validatePlaylist(){
   applyLinkModeUi();
 })();
 
-(function(){
-  try{
-    if(window.parent!==window||/[?&]embed=1(?:&|$)/.test(location.search)){
-      document.body.classList.add('embed');
-    }
-  }catch(e){document.body.classList.add('embed')}
-})();
 loadEpgMap();
 loadChannels();
 refreshStatus();
