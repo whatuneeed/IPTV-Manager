@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.23 (API only)
+# IPTV Manager Admin CGI — v3.24 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.23"
+CUR_VER="3.24"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -38,6 +38,36 @@ _sanitize_cgi_idx() { case "$1" in ''|*[!0-9]*) echo "0";;*) echo "$1";;esac; }
 _is_interval() { case "$1" in 0|1|6|12|24) return 0;;*) return 1;;esac; }
 _cfg_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/`/\\`/g; s/\$/\\$/g'; }
 _urldecode() { echo "$1" | sed 's/%2F/\//g;s/%3A/:/g;s/%3D/=/g;s/%3F/?/g;s/%26/\&/g;s/%2B/+/g;s/%25/%/g;s/+/ /g'; }
+
+# Rewrite iptv.conf preserving known keys; extra KEY=val pairs override.
+_write_iptv_conf() {
+    . "$EC" 2>/dev/null || true
+    _t="${PLAYLIST_TYPE:-url}"
+    _u="${PLAYLIST_URL:-}"
+    _s="${PLAYLIST_SOURCE:-}"
+    _n="${PLAYLIST_NAME:-}"
+    _c="${PLAYLIST_CACHE:-1}"
+    while [ "$#" -ge 2 ]; do
+        case "$1" in
+            PLAYLIST_TYPE) _t="$2" ;;
+            PLAYLIST_URL) _u="$2" ;;
+            PLAYLIST_SOURCE) _s="$2" ;;
+            PLAYLIST_NAME) _n="$2" ;;
+            PLAYLIST_CACHE) _c="$2" ;;
+        esac
+        shift 2
+    done
+    case "$_c" in 0|1) ;; *) _c=1 ;; esac
+    printf 'PLAYLIST_TYPE="%s"\nPLAYLIST_URL="%s"\nPLAYLIST_SOURCE="%s"\nPLAYLIST_NAME="%s"\nPLAYLIST_CACHE="%s"\n' \
+        "$(_cfg_escape "$_t")" "$(_cfg_escape "$_u")" "$(_cfg_escape "$_s")" \
+        "$(_cfg_escape "$_n")" "$(_cfg_escape "$_c")" > "$EC"
+}
+
+_clear_local_playlist() {
+    rm -f "$PL" /www/iptv/channels.json
+    # Keep empty stub so tools that expect a file do not break
+    echo "#EXTM3U" > "$PL"
+}
 
 auth_fail() { printf 'Status: 401 Unauthorized\r\nWWW-Authenticate: Basic realm="IPTV Manager"\r\nContent-Type: application/json\r\n\r\n{"status":"error","message":"Unauthorized"}\r\n'; exit 0; }
 rate_fail() { printf 'Status: 429 Too Many Requests\r\nContent-Type: application/json\r\n\r\n{"status":"error","message":"Rate limit"}\r\n'; exit 0; }
@@ -177,6 +207,10 @@ if [ -n "$ACTION" ]; then
             fi ;;
 
         update_channel)
+            . "$EC" 2>/dev/null
+            if [ "${PLAYLIST_CACHE:-1}" = "0" ]; then
+                printf '{"status":"error","message":"В режиме ссылки каналы не редактируются на роутере"}'
+            else
             IDX=$(_sanitize_cgi_idx "$(echo "$POST_DATA" | sed -n 's/.*idx=\([^&]*\).*/\1/p')")
             NURL=$(_sanitize_cgi_url "$(_urldecode "$(echo "$POST_DATA" | sed -n 's/.*new_url=\([^&]*\).*/\1/p')")")
             NGRP=$(_sanitize_cgi_str "$(echo "$POST_DATA" | sed -n 's/.*new_group=\([^&]*\).*/\1/p')")
@@ -189,21 +223,29 @@ if [ -n "$ACTION" ]; then
                         *) echo "$L" >> "$TMP" ;;
                     esac
                 done < "$PL"
-                cp "$TMP" "$PL" && cp "$PL" /www/iptv/playlist.m3u
+                cp "$TMP" "$PL"
                 printf '{"status":"ok","message":"Канал обновлён"}'
             else
                 printf '{"status":"error","message":"Неверные данные"}'
+            fi
             fi ;;
 
         refresh_playlist)
             . "$EC" 2>/dev/null
             case "$PLAYLIST_TYPE" in
                 url)
-                    if [ -n "$PLAYLIST_URL" ] && _validate_cgi_url "$PLAYLIST_URL" && wget $(wget_opt) -O "$PL" "$PLAYLIST_URL" 2>/dev/null && [ -s "$PL" ]; then
+                    if [ -z "$PLAYLIST_URL" ] || ! _validate_cgi_url "$PLAYLIST_URL"; then
+                        printf '{"status":"error","message":"URL не задан"}'
+                    elif [ "${PLAYLIST_CACHE:-1}" = "0" ]; then
+                        if wget -q --spider --timeout=10 --no-check-certificate "$PLAYLIST_URL" 2>/dev/null; then
+                            printf '{"status":"ok","message":"Ссылка доступна (редирект, без скачивания)","cache":"0"}'
+                        else
+                            printf '{"status":"error","message":"URL недоступен"}'
+                        fi
+                    elif wget $(wget_opt) -O "$PL" "$PLAYLIST_URL" 2>/dev/null && [ -s "$PL" ]; then
                         CH=$(grep -c "^#EXTINF" "$PL" 2>/dev/null || true)
-                        cp "$PL" /www/iptv/playlist.m3u
                         catchup_enrich_channels_json "$PL" /www/iptv/channels.json 2>/dev/null || true
-                        printf '{"status":"ok","message":"Плейлист обновлён! Каналов: %s"}' "$CH"
+                        printf '{"status":"ok","message":"Плейлист обновлён! Каналов: %s","cache":"1"}' "$CH"
                     else printf '{"status":"error","message":"Ошибка загрузки"}'; fi ;;
                 *) printf '{"status":"error","message":"Невозможно обновить"}' ;;
             esac ;;
@@ -228,14 +270,24 @@ if [ -n "$ACTION" ]; then
 
         set_playlist_url)
             NU=$(_sanitize_cgi_url "$(_urldecode "$(echo "$POST_DATA" | sed -n 's/.*url=\([^&]*\).*/\1/p')")")
+            CACHE=$(echo "$POST_DATA" | sed -n 's/.*cache=\([^&]*\).*/\1/p')
+            case "$CACHE" in 0) CACHE=0 ;; *) CACHE=1 ;; esac
             if [ -n "$NU" ] && _validate_cgi_url "$NU"; then
-                printf 'PLAYLIST_TYPE="url"\nPLAYLIST_URL="%s"\nPLAYLIST_SOURCE=""\n' "$(_cfg_escape "$NU")" > "$EC"
-                wget $(wget_opt) -O "$PL" "$NU" 2>/dev/null && [ -s "$PL" ] && {
-                    CH=$(grep -c "^#EXTINF" "$PL" 2>/dev/null || true)
-                    cp "$PL" /www/iptv/playlist.m3u
-                    catchup_enrich_channels_json "$PL" /www/iptv/channels.json 2>/dev/null || true
-                    printf '{"status":"ok","message":"Плейлист загружен! Каналов: %s"}' "$CH"
-                } || printf '{"status":"error","message":"Ошибка загрузки"}'
+                _write_iptv_conf PLAYLIST_TYPE "url" PLAYLIST_URL "$NU" PLAYLIST_SOURCE "" PLAYLIST_CACHE "$CACHE"
+                if [ "$CACHE" = "0" ]; then
+                    _clear_local_playlist
+                    if wget -q --spider --timeout=10 --no-check-certificate "$NU" 2>/dev/null; then
+                        printf '{"status":"ok","message":"Ссылка сохранена. /playlist.m3u → редирект (без скачивания)","cache":"0"}'
+                    else
+                        printf '{"status":"ok","message":"Ссылка сохранена (источник сейчас недоступен)","cache":"0"}'
+                    fi
+                else
+                    wget $(wget_opt) -O "$PL" "$NU" 2>/dev/null && [ -s "$PL" ] && {
+                        CH=$(grep -c "^#EXTINF" "$PL" 2>/dev/null || true)
+                        catchup_enrich_channels_json "$PL" /www/iptv/channels.json 2>/dev/null || true
+                        printf '{"status":"ok","message":"Плейлист загружен! Каналов: %s","cache":"1"}' "$CH"
+                    } || printf '{"status":"error","message":"Ошибка загрузки"}'
+                fi
             else printf '{"status":"error","message":"Укажите корректный URL"}'; fi ;;
 
         set_epg_url)
@@ -264,10 +316,7 @@ if [ -n "$ACTION" ]; then
         set_playlist_name)
             NM=$(_sanitize_cgi_str "$(echo "$POST_DATA" | sed -n 's/.*name=\([^&]*\).*/\1/p')")
             if [ -n "$NM" ]; then
-                . "$EC" 2>/dev/null
-                printf 'PLAYLIST_TYPE="%s"\nPLAYLIST_URL="%s"\nPLAYLIST_SOURCE="%s"\nPLAYLIST_NAME="%s"\n' \
-                    "$(_cfg_escape "${PLAYLIST_TYPE:-url}")" "$(_cfg_escape "${PLAYLIST_URL:-}")" \
-                    "$(_cfg_escape "${PLAYLIST_SOURCE:-}")" "$(_cfg_escape "$NM")" > "$EC"
+                _write_iptv_conf PLAYLIST_NAME "$NM"
                 printf '{"status":"ok","message":"Название сохранено"}'
             else printf '{"status":"error","message":"Укажите название"}'; fi ;;
 
@@ -382,7 +431,10 @@ if [ -n "$ACTION" ]; then
                             [ -f "/tmp/iptv-restore-$$/iptv/$f" ] && cp "/tmp/iptv-restore-$$/iptv/$f" "/etc/iptv/$f"
                         done
                         chmod 600 /etc/iptv/security.conf /etc/iptv/telegram.conf 2>/dev/null || true
-                        [ -f /etc/iptv/playlist.m3u ] && cp /etc/iptv/playlist.m3u /www/iptv/playlist.m3u
+                        . /etc/iptv/iptv.conf 2>/dev/null || true
+                        if [ "${PLAYLIST_CACHE:-1}" != "0" ] && [ -f /etc/iptv/playlist.m3u ]; then
+                            catchup_enrich_channels_json /etc/iptv/playlist.m3u /www/iptv/channels.json 2>/dev/null || true
+                        fi
                         printf '{"status":"ok","message":"Бэкап восстановлен"}'
                     else
                         printf '{"status":"error","message":"В архиве нет iptv/"}'
@@ -409,9 +461,10 @@ if [ -n "$ACTION" ]; then
                 wget -q --timeout=15 --no-check-certificate -O /tmp/_ipl.m3u "$_u" 2>/dev/null && grep "^#\|^http" /tmp/_ipl.m3u >> /tmp/iptv-merged.m3u 2>/dev/null
             done
             _mc=$(grep -c "^#EXTINF" /tmp/iptv-merged.m3u 2>/dev/null || true)
-            cp /tmp/iptv-merged.m3u "$PL" 2>/dev/null && cp "$PL" /www/iptv/playlist.m3u 2>/dev/null
+            cp /tmp/iptv-merged.m3u "$PL" 2>/dev/null
+            _write_iptv_conf PLAYLIST_TYPE "url" PLAYLIST_CACHE "1" PLAYLIST_SOURCE ""
             catchup_enrich_channels_json "$PL" /www/iptv/channels.json 2>/dev/null || true
-            printf '{"status":"ok","merged_channels":"%s"}' "${_mc:-0}" ;;
+            printf '{"status":"ok","merged_channels":"%s","cache":"1"}' "${_mc:-0}" ;;
 
         set_whitelist)
             WLIPS=$(_urldecode "$(echo "$POST_DATA" | sed -n 's/.*ips=\([^&]*\).*/\1/p')")
@@ -531,6 +584,8 @@ if [ -f /www/iptv/admin.html ]; then
     _pname=$(printf '%s' "${PLAYLIST_NAME:-}" | sed 's/[&|\\]/g')
     _purl=$(printf '%s' "${PLAYLIST_URL:-}" | sed 's/[&|\\]/g')
     _eurl=$(printf '%s' "${EPG_URL:-}" | sed 's/[&|\\]/g')
+    _pcache="${PLAYLIST_CACHE:-1}"
+    case "$_pcache" in 0|1) ;; *) _pcache=1 ;; esac
     _ver="$CUR_VER"
     sed -e "s|__PI__|$_pi|g" \
         -e "s|__EI__|$_ei|g" \
@@ -539,6 +594,7 @@ if [ -f /www/iptv/admin.html ]; then
         -e "s|__PNAME__|$_pname|g" \
         -e "s|__PURL__|$_purl|g" \
         -e "s|__EURL__|$_eurl|g" \
+        -e "s|__PCACHE__|$_pcache|g" \
         -e "s|__VER__|$_ver|g" \
         /www/iptv/admin.html
 else
@@ -548,6 +604,41 @@ ADMINCGI
 
     chmod +x "$output" || log_error "Failed to chmod admin.cgi"
     log_info "Admin CGI generated: $output"
+}
+
+cgi_generate_playlist() {
+    local output="${1:-/www/iptv/cgi-bin/playlist.cgi}"
+    mkdir -p "$(dirname "$output")" || return 1
+
+    cat > "$output" << 'PLCGI'
+#!/bin/sh
+# Serve /playlist.m3u — redirect (link mode) or local file (cache mode)
+EC="/etc/iptv/iptv.conf"
+PL="/etc/iptv/playlist.m3u"
+PLAYLIST_CACHE="1"
+PLAYLIST_URL=""
+[ -f "$EC" ] && . "$EC" 2>/dev/null
+
+_valid_url() {
+    case "$1" in
+        http://*|https://*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+if [ "${PLAYLIST_CACHE:-1}" = "0" ] && [ -n "$PLAYLIST_URL" ] && _valid_url "$PLAYLIST_URL"; then
+    printf 'Status: 302 Found\r\nLocation: %s\r\nCache-Control: no-store\r\nContent-Type: text/plain\r\nContent-Length: 0\r\n\r\n' "$PLAYLIST_URL"
+    exit 0
+fi
+
+printf 'Content-Type: audio/x-mpegurl\r\nCache-Control: no-cache\r\n\r\n'
+if [ -f "$PL" ] && [ -s "$PL" ]; then
+    cat "$PL"
+else
+    printf '#EXTM3U\n'
+fi
+PLCGI
+    chmod +x "$output"
 }
 
 cgi_generate_epg() {

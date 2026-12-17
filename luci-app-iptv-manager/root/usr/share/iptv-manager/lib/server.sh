@@ -7,10 +7,8 @@
 _prepare_www() {
     mkdir -p "$WWW_DIR" "$CGI_DIR" /www/cgi-bin || { log_error "Failed to create directories"; return 1; }
 
-    if [ -f "$PLAYLIST_FILE" ]; then
-        cp "$PLAYLIST_FILE" "$WWW_DIR/playlist.m3u" || { log_error "Failed to copy playlist"; return 1; }
-    else
-        echo "#EXTM3U" > "$WWW_DIR/playlist.m3u"
+    if [ ! -f "$PLAYLIST_FILE" ]; then
+        echo "#EXTM3U" > "$PLAYLIST_FILE"
     fi
 
     if [ -f "${IPTV_MANAGER_HOME:-/usr/share/iptv-manager}/generate-assets.sh" ]; then

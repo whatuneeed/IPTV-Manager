@@ -4,7 +4,7 @@
 # Конфигурация, утилиты, инициализация
 # ==========================================
 
-IPTV_MANAGER_VERSION="3.23"
+IPTV_MANAGER_VERSION="3.24"
 IPTV_MANAGER_HOME="${IPTV_MANAGER_HOME:-/usr/share/iptv-manager}"
 
 # Цвета
@@ -120,8 +120,12 @@ _cfg_write_kv() {
 
 # --- Конфиги: save/load ---
 save_config() {
+    # Usage: save_config type url [source] [cache]
+    # cache: 0=link redirect, 1=download (default 1 when omitted for provider/file)
+    local _cache="${4:-1}"
+    case "$_cache" in 0|1) ;; *) _cache=1 ;; esac
     _cfg_write_kv "${CONFIG_FILE:-$IPTV_DIR/iptv.conf}" \
-        PLAYLIST_TYPE "$1" PLAYLIST_URL "$2" PLAYLIST_SOURCE "${3:-}"
+        PLAYLIST_TYPE "$1" PLAYLIST_URL "$2" PLAYLIST_SOURCE "${3:-}" PLAYLIST_CACHE "$_cache"
 }
 load_config() { [ -f "${CONFIG_FILE:-$IPTV_DIR/iptv.conf}" ] && . "${CONFIG_FILE:-$IPTV_DIR/iptv.conf}"; }
 load_epg() { [ -f "${EPG_CONFIG:-$IPTV_DIR/epg.conf}" ] && . "${EPG_CONFIG:-$IPTV_DIR/epg.conf}"; }

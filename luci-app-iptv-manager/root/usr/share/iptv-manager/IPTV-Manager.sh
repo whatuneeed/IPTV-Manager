@@ -183,6 +183,11 @@ SRVEOF
 generate_cgi() {
     cgi_generate_admin
     cgi_generate_epg
+    cgi_generate_playlist
+    if [ -f /www/iptv/cgi-bin/playlist.cgi ]; then
+        cp /www/iptv/cgi-bin/playlist.cgi /www/iptv/playlist.m3u
+        chmod 755 /www/iptv/playlist.m3u
+    fi
 }
 
 generate_player() {
@@ -300,7 +305,12 @@ menu_playlist() {
     case "$c" in
         1) echo -ne "${YELLOW}URL: ${NC}"; read url </dev/tty
            if [ -n "$url" ]; then
-               playlist_download "$url" && save_config "url" "$url" "" && server_start
+               # Default: link mode (302) — no M3U on flash
+               save_config "url" "$url" "" "0"
+               echo "#EXTM3U" > "$PLAYLIST_FILE"
+               rm -f /www/iptv/channels.json
+               echo_success "Ссылка сохранена (редирект /playlist.m3u)"
+               server_start
            fi ;;
         2) playlist_refresh && server_start ;;
         3) playlist_remove; server_stop ;;
@@ -519,13 +529,11 @@ express_setup() {
     echo -e "  Enter = $default_pl"
     echo -ne "${YELLOW}URL: ${NC}"; read pl_url </dev/tty
     [ -z "$pl_url" ] && pl_url="$default_pl"
-    if playlist_download "$pl_url"; then
-        save_config "url" "$pl_url" ""
-        _cfg_write_kv "$CONFIG_FILE" PLAYLIST_TYPE "url" PLAYLIST_URL "$pl_url" PLAYLIST_SOURCE "" PLAYLIST_NAME "TV"
-        echo_success "Плейлист загружен ($(get_ch) каналов)"
-    else
-        echo_error "Не удалось скачать плейлист"
-    fi
+    save_config "url" "$pl_url" "" "0"
+    _cfg_write_kv "$CONFIG_FILE" PLAYLIST_TYPE "url" PLAYLIST_URL "$pl_url" PLAYLIST_SOURCE "" PLAYLIST_NAME "TV" PLAYLIST_CACHE "0"
+    echo "#EXTM3U" > "$PLAYLIST_FILE"
+    rm -f /www/iptv/channels.json
+    echo_success "Ссылка сохранена (редирект, без скачивания на роутер)"
 
     echo -e "${YELLOW}[2/5] EPG URL (Enter = пропустить)${NC}"
     echo -ne "${YELLOW}EPG: ${NC}"; read epg_url </dev/tty

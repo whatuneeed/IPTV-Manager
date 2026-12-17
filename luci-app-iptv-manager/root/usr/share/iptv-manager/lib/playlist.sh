@@ -58,6 +58,19 @@ playlist_refresh() {
                 log_error "Invalid saved playlist URL"
                 return 1
             fi
+            # Link mode: only check URL, do not download onto flash/RAM
+            if [ "${PLAYLIST_CACHE:-1}" = "0" ]; then
+                if wget -q --spider --timeout=10 --no-check-certificate "$PLAYLIST_URL" 2>/dev/null; then
+                    local now
+                    now=$(get_ts)
+                    load_sched
+                    save_sched "$PLAYLIST_INTERVAL" "$EPG_INTERVAL" "$now" "$EPG_LAST_UPDATE"
+                    log_info "Playlist link OK (cache=0): $PLAYLIST_URL"
+                    return 0
+                fi
+                log_error "Playlist link unreachable: $PLAYLIST_URL"
+                return 1
+            fi
             if playlist_download "$PLAYLIST_URL"; then
                 local now
                 now=$(get_ts)

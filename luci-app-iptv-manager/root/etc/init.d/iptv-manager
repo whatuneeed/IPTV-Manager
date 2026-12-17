@@ -33,12 +33,15 @@ start_service() {
     mkdir -p "$IPTV_DIR" "$WWW_DIR" "$CGI_DIR" /www/cgi-bin
 
     [ -f "$IPTV_DIR/playlist.m3u" ] || echo "#EXTM3U" > "$IPTV_DIR/playlist.m3u"
-    cp "$IPTV_DIR/playlist.m3u" "$WWW_DIR/playlist.m3u" 2>/dev/null || true
 
     _generate_assets
 
-    # Symlink EPG convenience path
+    # Symlink / copy convenience paths (playlist handles link vs cache mode)
     ln -sf "$CGI_DIR/epg.cgi" "$WWW_DIR/epg.xml" 2>/dev/null || true
+    if [ -f "$CGI_DIR/playlist.cgi" ]; then
+        cp "$CGI_DIR/playlist.cgi" "$WWW_DIR/playlist.m3u"
+        chmod 755 "$WWW_DIR/playlist.m3u"
+    fi
 
     # Clear stale pid / stray listeners before procd owns the port
     kill "$(cat "$HTTPD_PID" 2>/dev/null)" 2>/dev/null || true
@@ -53,6 +56,7 @@ start_service() {
         -h "$WWW_DIR" \
         -x "$CGI_DIR" \
         -i ".cgi=/bin/sh" \
+        -i ".m3u=/bin/sh" \
         -R
     procd_set_param pidfile "$HTTPD_PID"
     procd_set_param respawn 3600 5 5

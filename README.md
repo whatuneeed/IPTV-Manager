@@ -1,8 +1,8 @@
-# IPTV Manager для OpenWrt v3.23
+# IPTV Manager для OpenWrt v3.24
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.23** — UX-pass админки: статус-полоса, онбординг, вкладка «Обзор», без лишнего reload, мобильная вёрстка.
+> **v3.24** — режим ссылки: `/playlist.m3u` → 302 на URL источника, без скачивания M3U на роутер.
 
 ## Возможности
 
@@ -13,7 +13,8 @@
 - Горячие клавиши: стрелки, пробел, F
 
 ### Плейлист
-- Загрузка по ссылке, из файла или от провайдера
+- Режим ссылки (по умолчанию): роутер помнит URL, `/playlist.m3u` отдаёт 302 — без копии на флешке
+- Опционально: скачать M3U на роутер для локального списка каналов / merge
 - Валидация URL, объединение плейлистов
 - Авто-обнаружение EPG из заголовка плейлиста
 
@@ -107,7 +108,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.23-*.ipk
+opkg install luci-app-iptv-manager_3.24-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -148,6 +149,10 @@ opkg install luci-app-iptv-manager_3.23-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.24
+- Режим «Не скачивать на роутер»: `PLAYLIST_CACHE=0`, `/playlist.m3u` → HTTP 302
+- `playlist.cgi` + symlink; scheduler только проверяет URL в link mode
 
 ### v3.23
 - UX-pass админки: status strip, onboarding, вкладка «Обзор»

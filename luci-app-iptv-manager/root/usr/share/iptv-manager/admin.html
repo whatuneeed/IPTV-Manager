@@ -125,11 +125,12 @@ hr{border:none;border-top:1px solid var(--border);margin:14px 0}
 
 <div class="onboard" id="onboard">
   <h2>Быстрый старт</h2>
-  <p>Укажите ссылку на M3U-плейлист — каналы появятся на вкладке «Каналы».</p>
-  <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="http://example.com/playlist.m3u"></div>
+  <p>Укажите ссылку на M3U. По умолчанию роутер только запоминает URL и отдаёт <code>/playlist.m3u</code> редиректом — без скачивания на флешку.</p>
+  <div class="fg"><label>URL плейлиста</label><input type="url" id="ob-pl" placeholder="https://loganet.vercel.app/LoganetXAll.m3u"></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="ob-cache" checked> Не скачивать на роутер (редирект)</label>
   <div class="fg"><label>URL EPG (необязательно)</label><input type="url" id="ob-epg" placeholder="https://iptvx.one/EPG.XML"></div>
   <div class="bg">
-    <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Загрузить плейлист</button>
+    <button type="button" class="b bp" id="ob-go" onclick="runOnboard()">Сохранить плейлист</button>
   </div>
 </div>
 
@@ -188,7 +189,9 @@ hr{border:none;border-top:1px solid var(--border);margin:14px 0}
   <div class="fg"><label>Название</label><input type="text" id="pl-name" placeholder="Мой плейлист"><div class="hint">Отображается в статистике</div></div>
   <div class="bg"><button type="button" class="b bp bsm" id="pl-name-btn" onclick="setPlName()">Сохранить</button></div>
   <hr>
-  <div class="fg"><label>URL плейлиста</label><input type="url" id="pl-u" placeholder="http://example.com/playlist.m3u"><div class="hint">M3U / M3U8</div></div>
+  <div class="fg"><label>URL плейлиста</label><input type="url" id="pl-u" placeholder="https://loganet.vercel.app/LoganetXAll.m3u"><div class="hint">M3U / M3U8 · проектор: http://IP:8082/playlist.m3u</div></div>
+  <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 12px;font-size:13px;color:var(--text2)"><input type="checkbox" id="pl-cache" checked> <span>Не скачивать на роутер (редирект 302). Список каналов и merge на роутере недоступны, пока не снять галочку.</span></label>
+  <div id="pl-link-note" class="hint" style="display:none;margin-bottom:10px">Режим ссылки: плейлист живёт у источника. Локальный M3U и channels.json не хранятся.</div>
   <div class="bg">
     <button type="button" class="b bp" id="pl-apply-btn" onclick="setPlUrl()">Применить</button>
     <button type="button" class="b bs" id="pl-refresh-btn" onclick="quickRefresh('playlist')">Обновить</button>
@@ -280,7 +283,7 @@ var API='/cgi-bin/admin.cgi';
 var channels=[],epgMap={},favorites=[],PS=150,CP=0,filteredRows=[],showFavOnly=false;
 var selectedChannels=new Set();
 var brokenChannels=new Set();
-var cfg={purl:'',eurl:'',pname:'',ver:'',pi:'0',ei:'0',plu:'—',elu:'—'};
+var cfg={purl:'',eurl:'',pname:'',ver:'',pi:'0',ei:'0',plu:'—',elu:'—',pcache:'1'};
 var baseOrigin=location.origin;
 
 function toggleTheme(){
@@ -396,9 +399,19 @@ function updateLinkPills(){
   if(oe&&cfg.eurl)oe.value=cfg.eurl;
 }
 
+function isLinkMode(){return String(cfg.pcache)==='0'}
+function applyLinkModeUi(){
+  var note=document.getElementById('pl-link-note');
+  if(note)note.style.display=isLinkMode()?'block':'none';
+  var pc=document.getElementById('pl-cache');
+  if(pc)pc.checked=isLinkMode();
+  var oc=document.getElementById('ob-cache');
+  if(oc)oc.checked=isLinkMode()||!cfg.purl;
+}
 function updateOnboard(){
   var el=document.getElementById('onboard');
   if(!el)return;
+  if(isLinkMode()&&cfg.purl){el.classList.remove('show');return}
   if(!channels.length)el.classList.add('show');
   else el.classList.remove('show');
 }
@@ -417,11 +430,12 @@ function refreshStatus(){
       setText('st-epg',epgOk?'OK':'нет');
       setText('st-up',r.uptime||'—');
       setText('st-ver',r.version||cfg.ver||'—');
-      setText('st-ch',String(channels.length||0));
+      setText('st-ch',isLinkMode()?'ссылка':String(channels.length||0));
       var ov=document.getElementById('ov-stats');
       if(ov){
         ov.innerHTML='<span class="stat-chip">Сервер: <b>'+(srvOk?'OK':'стоп')+'</b></span>'+
-          '<span class="stat-chip">Каналов: <b>'+channels.length+'</b></span>'+
+          '<span class="stat-chip">Каналов: <b>'+(isLinkMode()?'у источника':channels.length)+'</b></span>'+
+          '<span class="stat-chip">Плейлист: <b>'+(isLinkMode()?'редирект':'локальный')+'</b></span>'+
           '<span class="stat-chip">EPG: <b>'+(epgOk?'OK':'нет')+'</b></span>'+
           '<span class="stat-chip">RAM uptime: <b>'+escHtml(r.uptime||'—')+'</b></span>';
       }
@@ -451,21 +465,23 @@ function runOnboard(){
   var u=document.getElementById('ob-pl').value.trim();
   if(!u){toast('Введите URL плейлиста','err');return}
   var btn=document.getElementById('ob-go');
-  act('set_playlist_url','url='+encodeURIComponent(u),function(r){
+  var cache=document.getElementById('ob-cache')&&document.getElementById('ob-cache').checked?'0':'1';
+  act('set_playlist_url','url='+encodeURIComponent(u)+'&cache='+cache,function(r){
     if(r.status!=='ok'){toast(r.message||'Ошибка','err');return}
-    toast(r.message||'Плейлист загружен','ok');
-    cfg.purl=u;
+    toast(r.message||'Плейлист сохранён','ok');
+    cfg.purl=u;cfg.pcache=cache;
     var pu=document.getElementById('pl-u');if(pu)pu.value=u;
+    applyLinkModeUi();
     var ep=document.getElementById('ob-epg').value.trim();
     if(ep){
       act('set_epg_url','url='+encodeURIComponent(ep),function(er){
         if(er.status==='ok'){toast('EPG загружен','ok');cfg.eurl=ep;var eu=document.getElementById('epg-u');if(eu)eu.value=ep}
         afterOk('set_playlist_url');
-        st('channels',document.querySelector('[data-tab=channels]'));
+        st(isLinkMode()?'playlist':'channels',document.querySelector(isLinkMode()?'[data-tab=playlist]':'[data-tab=channels]'));
       });
     }else{
       afterOk('set_playlist_url');
-      st('channels',document.querySelector('[data-tab=channels]'));
+      st(isLinkMode()?'playlist':'channels',document.querySelector(isLinkMode()?'[data-tab=playlist]':'[data-tab=channels]'));
     }
   },btn);
 }
@@ -556,8 +572,9 @@ function saveEdit(){
 
 function setPlUrl(){
   var u=document.getElementById('pl-u').value;if(!u){toast('Введите URL','err');return}
-  act('set_playlist_url','url='+encodeURIComponent(u),function(r){
-    if(r.status==='ok'){toast(r.message||'Готово','ok');cfg.purl=u;afterOk('set_playlist_url')}
+  var cache=document.getElementById('pl-cache')&&document.getElementById('pl-cache').checked?'0':'1';
+  act('set_playlist_url','url='+encodeURIComponent(u)+'&cache='+cache,function(r){
+    if(r.status==='ok'){toast(r.message||'Готово','ok');cfg.purl=u;cfg.pcache=cache;applyLinkModeUi();afterOk('set_playlist_url')}
     else toast(r.message||'Ошибка','err');
   },document.getElementById('pl-apply-btn'));
 }
@@ -598,8 +615,13 @@ function saveSched(){
 }
 
 function loadRaw(){
+  var el=document.getElementById('pl-r');if(!el)return;
+  if(isLinkMode()){
+    el.value='# Режим ссылки (редирект)\n# Локальный M3U не хранится.\n# Источник: '+(cfg.purl||'—')+'\n# Проектор: '+baseOrigin+'/playlist.m3u\n';
+    return;
+  }
   var x=new XMLHttpRequest();x.open('GET','/playlist.m3u',true);
-  x.onload=function(){var el=document.getElementById('pl-r');if(el)el.value=x.responseText};
+  x.onload=function(){el.value=x.responseText};
   x.send();
 }
 
@@ -677,13 +699,20 @@ function toggleFav(idx){
 }
 
 function loadChannels(){
+  if(isLinkMode()){
+    channels=[];
+    var tb=document.getElementById('ch-tb');
+    if(tb)tb.innerHTML='<tr><td colspan="7" class="loading">Режим ссылки: каналы у источника. Проектор берёт '+escHtml(baseOrigin)+'/playlist.m3u</td></tr>';
+    updateOnboard();applyLinkModeUi();refreshStatus();loadRaw();
+    return;
+  }
   var x=new XMLHttpRequest();
   x.open('GET','/channels.json',true);x.timeout=15000;
   x.onload=function(){
     try{
       channels=JSON.parse(x.responseText)||[];
       if(!Array.isArray(channels))channels=[];
-      fillGroups();filterCh();updateOnboard();refreshStatus();
+      fillGroups();filterCh();updateOnboard();applyLinkModeUi();refreshStatus();
     }catch(e){
       channels=[];
       document.getElementById('ch-tb').innerHTML='<tr><td colspan="7" class="loading">Нет channels.json — загрузите плейлист</td></tr>';
@@ -819,7 +848,7 @@ function mergePlaylists(){
   var urls=document.getElementById('merge-urls').value.trim().replace(/\n/g,' ');
   if(!urls){toast('Введите URL','err');return}
   act('merge_playlists','urls='+encodeURIComponent(urls),function(r){
-    if(r.status==='ok'){toast('Объединено: '+(r.merged_channels||'')+' каналов','ok');afterOk('merge_playlists')}
+    if(r.status==='ok'){toast('Объединено: '+(r.merged_channels||'')+' каналов','ok');cfg.pcache='1';applyLinkModeUi();afterOk('merge_playlists')}
     else toast(r.message||'Ошибка','err');
   });
 }
@@ -836,12 +865,14 @@ function validatePlaylist(){
 // Config placeholders from CGI
 (function(){
   cfg.pi='__PI__';cfg.ei='__EI__';cfg.plu='__PLU__';cfg.elu='__ELU__';
-  cfg.pname='__PNAME__';cfg.purl='__PURL__';cfg.eurl='__EURL__';cfg.ver='__VER__';
+  cfg.pname='__PNAME__';cfg.purl='__PURL__';cfg.eurl='__EURL__';cfg.ver='__VER__';cfg.pcache='__PCACHE__';
   // If placeholders not replaced, clear junk
   if(cfg.purl.indexOf('__')===0)cfg.purl='';
   if(cfg.eurl.indexOf('__')===0)cfg.eurl='';
   if(cfg.pname.indexOf('__')===0)cfg.pname='';
   if(cfg.ver.indexOf('__')===0)cfg.ver='';
+  if(cfg.pcache.indexOf('__')===0)cfg.pcache='1';
+  if(cfg.pcache!=='0')cfg.pcache='1';
   var si=document.getElementById('s-pl');if(si)si.value=cfg.pi||'0';
   var se=document.getElementById('s-epg');if(se)se.value=cfg.ei||'0';
   var v=document.getElementById('admin-ver');if(v)v.textContent='OpenWrt · v'+(cfg.ver||'');
@@ -853,6 +884,7 @@ function validatePlaylist(){
   var el=document.getElementById('epg-last');if(el)el.textContent=cfg.elu||'—';
   var tok=document.getElementById('sec-token');if(tok){try{tok.value=apiToken()}catch(e){}}
   updateLinkPills();
+  applyLinkModeUi();
 })();
 
 loadEpgMap();
