@@ -3,7 +3,8 @@
         "title": "IPTV Manager",
         "order": 30,
         "action": {
-            "type": "firstchild"
+            "type": "view",
+            "path": "iptv-manager/app"
         },
         "depends": {
             "acl": [ "luci-app-iptv-manager" ]
@@ -13,8 +14,8 @@
         "title": "IPTV",
         "order": 1,
         "action": {
-            "type": "view",
-            "path": "iptv-manager/iptv"
+            "type": "alias",
+            "path": "admin/services/iptv-manager"
         },
         "depends": {
             "acl": [ "luci-app-iptv-manager" ]
@@ -24,8 +25,8 @@
         "title": "Плеер",
         "order": 2,
         "action": {
-            "type": "view",
-            "path": "iptv-manager/player"
+            "type": "alias",
+            "path": "admin/services/iptv-manager"
         },
         "depends": {
             "acl": [ "luci-app-iptv-manager" ]
@@ -35,8 +36,8 @@
         "title": "Сервер",
         "order": 3,
         "action": {
-            "type": "view",
-            "path": "iptv-manager/server"
+            "type": "alias",
+            "path": "admin/services/iptv-manager"
         },
         "depends": {
             "acl": [ "luci-app-iptv-manager" ]

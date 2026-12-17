@@ -10,7 +10,7 @@ cgi_generate_admin() {
 
     cat > "$output" << 'ADMINCGI'
 #!/bin/sh
-# IPTV Manager Admin CGI — v3.25 (API only)
+# IPTV Manager Admin CGI — v3.26 (API only)
 HOME="/usr/share/iptv-manager"
 PL="/etc/iptv/playlist.m3u"
 EC="/etc/iptv/iptv.conf"
@@ -25,7 +25,7 @@ GITHUB_REPO="${GITHUB_REPO:-whatuneeed/IPTV-Manager}"
 GITHUB_BRANCH="${GITHUB_BRANCH:-main}"
 PKG_RAW="https://raw.githubusercontent.com/${GITHUB_REPO}/${GITHUB_BRANCH}/luci-app-iptv-manager/root/usr/share/iptv-manager"
 MAX_BODY=1048576
-CUR_VER="3.25"
+CUR_VER="3.26"
 
 wget_opt() { local o="-q --timeout=15"; wget --help 2>&1 | grep -q "no-check-certificate" && o="$o --no-check-certificate"; echo "$o"; }
 hdr() { printf 'Content-Type: text/html; charset=utf-8\r\n\r\n'; }
@@ -205,7 +205,26 @@ if [ "$ACTION" = "health" ]; then
             _uptxt=""; [ "$_id" -gt 0 ] && _uptxt="${_id}d "; _uptxt="${_uptxt}${_ih}h ${_im}m"
         }
     fi
-    printf '{"status":"ok","server":"%s","playlist":"%s","epg":"%s","uptime":"%s","version":"%s"}' "$_srv" "$_pl" "$_epg" "$_uptxt" "$CUR_VER"
+    _purl=$(printf '%s' "${PLAYLIST_URL:-}" | sed 's/\\/\\\\/g;s/"/\\"/g')
+    _eurl=$(printf '%s' "${EPG_URL:-}" | sed 's/\\/\\\\/g;s/"/\\"/g')
+    _pc="${PLAYLIST_CACHE:-1}"; case "$_pc" in 0|1) ;; *) _pc=1 ;; esac
+    _ec="${EPG_CACHE:-1}"; case "$_ec" in 0|1) ;; *) _ec=1 ;; esac
+    printf '{"status":"ok","server":"%s","playlist":"%s","epg":"%s","uptime":"%s","version":"%s","playlist_url":"%s","playlist_cache":"%s","epg_url":"%s","epg_cache":"%s"}' \
+        "$_srv" "$_pl" "$_epg" "$_uptxt" "$CUR_VER" "$_purl" "$_pc" "$_eurl" "$_ec"
+    exit 0
+fi
+
+# Playlist/EPG meta for player (link mode) — no auth, LAN-only by design
+if [ "$ACTION" = "playlist_meta" ]; then
+    json_hdr
+    . "$EC" 2>/dev/null || true
+    . "$EXC" 2>/dev/null || true
+    _purl=$(printf '%s' "${PLAYLIST_URL:-}" | sed 's/\\/\\\\/g;s/"/\\"/g')
+    _eurl=$(printf '%s' "${EPG_URL:-}" | sed 's/\\/\\\\/g;s/"/\\"/g')
+    _pc="${PLAYLIST_CACHE:-1}"; case "$_pc" in 0|1) ;; *) _pc=1 ;; esac
+    _ec="${EPG_CACHE:-1}"; case "$_ec" in 0|1) ;; *) _ec=1 ;; esac
+    printf '{"status":"ok","playlist_url":"%s","playlist_cache":"%s","epg_url":"%s","epg_cache":"%s"}' \
+        "$_purl" "$_pc" "$_eurl" "$_ec"
     exit 0
 fi
 

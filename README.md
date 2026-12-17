@@ -1,16 +1,20 @@
-# IPTV Manager для OpenWrt v3.25
+# IPTV Manager для OpenWrt v3.26
 
 Скрипт для настройки IPTV на роутере OpenWrt с веб-админ панелью, встроенным HLS-плеером, EPG и расписанием обновлений.
 
-> **v3.25** — режим ссылки и для EPG: `/epg.xml` → 302, без скачивания XML в RAM.
+> **v3.26** — одна вкладка LuCI (админка + плеер + сервер), единый стиль, плеер в link mode тянет M3U в браузере.
 
 ## Возможности
 
 ### Плеер
 - HLS-плеер с боковым списком каналов, поиском и EPG
 - PiP, полноэкранный режим, catchup/архив
+- В link mode список каналов грузится в браузере с `PLAYLIST_URL` (роутер не кеширует); если CORS режет источник — используйте проектор/`/playlist.m3u`
 - Локальный `hls.js` (CDN — только fallback)
 - Горячие клавиши: стрелки, пробел, F
+
+### LuCI
+- Один пункт меню **IPTV Manager**: статус сервера, старт/стоп, вкладки Админка | Плеер
 
 ### Плейлист
 - Режим ссылки (по умолчанию): роутер помнит URL, `/playlist.m3u` отдаёт 302 — без копии на флешке
@@ -108,7 +112,7 @@ sh /tmp/install.sh --non-interactive
 ### Через .ipk
 
 ```sh
-opkg install luci-app-iptv-manager_3.25-*.ipk
+opkg install luci-app-iptv-manager_3.26-*.ipk
 ```
 
 ## Веб-интерфейс
@@ -149,6 +153,11 @@ opkg install luci-app-iptv-manager_3.25-*.ipk
 **Полное удаление:** `sh install.sh --non-interactive --uninstall` или пункт «Удалить» в меню `iptv`.
 
 ## История
+
+### v3.26
+- Одна вкладка LuCI «IPTV Manager»: шапка (статус/старт-стоп) + Админка | Плеер
+- Общий визуальный язык admin/player; плеер в link mode загружает M3U/EPG в браузере (`playlist_meta`)
+- Старые пути `/iptv`, `/player`, `/server` ведут на единый экран
 
 ### v3.25
 - EPG link mode: `EPG_CACHE=0`, `/epg.xml` → HTTP 302, без `/tmp/iptv-epg.xml.gz`
